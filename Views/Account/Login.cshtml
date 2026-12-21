@@ -1,0 +1,48 @@
+@model LoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <title>Chicks N' Drip</title>
+</head>
+<body class="login-page">
+    <div class="login-wrap">
+        <img class="login-logo" src="~/images/logo.png" alt="Chicks N' Drip" />
+
+        <a class="guest-card" asp-controller="Order" asp-action="Index">
+            <span class="material-symbols-outlined">delivery_dining</span>
+            <span class="guest-text"><strong>Continue as guest</strong><small>Order online for delivery. No account needed.</small></span>
+            <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
+
+        <div class="login-card">
+            <h1>Staff sign in</h1>
+            <p class="muted">Admin and Cashier accounts only.</p>
+            <form asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(ViewBag.ReturnUrl as string)" method="post" autocomplete="off">
+                <div asp-validation-summary="ModelOnly" class="alert danger"></div>
+                <div class="field">
+                    <label asp-for="Username">Username</label>
+                    <div class="input-icon">
+                        <span class="material-symbols-outlined">person</span>
+                        <input asp-for="Username" class="input" autocapitalize="none" autocorrect="off" />
+                    </div>
+                    <span asp-validation-for="Username" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password">Password</label>
+                    <div class="input-icon">
+                        <span class="material-symbols-outlined">lock</span>
+                        <input asp-for="Password" class="input" />
+                    </div>
+                    <span asp-validation-for="Password" class="field-error"></span>
+                </div>
+                <label class="check keep-signed"><input asp-for="RememberMe" />Keep me signed in on this device</label>
+                <button type="submit" class="btn btn-primary btn-lg btn-block"><span class="material-symbols-outlined">login</span>Sign in</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

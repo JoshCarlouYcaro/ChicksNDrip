@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.idea/
+.git/
+.gitignore
+Dockerfile
+.dockerignore
+README.md
+render.yaml
+App_Data/
+*.db
+*.db-shm
+*.db-wal
+wwwroot/uploads/products/*
+!wwwroot/uploads/products/.gitkeep

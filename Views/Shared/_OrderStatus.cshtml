@@ -1,0 +1,17 @@
+@model OrderRow
+@if (Model.Status == "Completed")
+{
+    <span class="badge ok"><span class="material-symbols-outlined">check_circle</span>@(Model.Source == Const.SourceOnline ? "Delivered" : "Completed")</span>
+}
+else if (Model.Status == "Pending")
+{
+    <span class="badge warn"><span class="material-symbols-outlined">pending</span>@(Model.FulfillmentStatus == "OnTheWay" ? "On the way" : Model.FulfillmentStatus == "Waiting" ? "Waiting for order" : Model.FulfillmentStatus)</span>
+}
+else if (Model.Status == "Cancelled")
+{
+    <span class="badge muted"><span class="material-symbols-outlined">cancel</span>Cancelled</span>
+}
+else
+{
+    <span class="badge muted"><span class="material-symbols-outlined">block</span>Voided</span>
+}

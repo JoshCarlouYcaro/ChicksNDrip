@@ -1,0 +1,78 @@
+/* Customer ordering and tracking pages. Uses the tokens and components from site.css. */
+body.cust{min-height:100vh;background:var(--bg)}
+.cust-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 16px;background:var(--red);color:#fff;border-bottom:3px solid var(--ink)}
+.cust-brand{display:flex;align-items:center;gap:10px}
+.cust-brand strong{display:block;font-size:17px;line-height:1.1}
+.cust-brand small{display:block;font-weight:600}
+.cust-logo{width:60px;height:60px;display:block}
+.cust-actions{display:flex;gap:8px}
+.cust-alert{margin:12px 16px 0}
+.cust-main{max-width:1200px;margin:0 auto;padding-bottom:120px}
+.cust .tabs{position:sticky;top:75px;z-index:20;background:var(--bg);padding:12px 16px 8px}
+.cust-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;padding:8px 16px}
+.cust-grid .empty-state{grid-column:1/-1;padding-top:70px}
+.cust-cartbar{display:flex;left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 24px))}
+
+/* checkout sheet: side panel on tablets and desktops, full screen on phones */
+.sheet{position:fixed;inset:0;z-index:70;display:none}
+.sheet.open{display:block}
+.sheet-backdrop{position:absolute;inset:0;background:rgba(11,11,11,.6)}
+.sheet-panel{position:absolute;right:0;top:0;bottom:0;width:min(520px,100%);display:flex;flex-direction:column;background:#fff;border-left:3px solid var(--ink)}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));border-bottom:2px solid var(--ink)}
+.sheet-body{flex:1;overflow:auto;padding:14px 16px;-webkit-overflow-scrolling:touch}
+.sheet-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:2px solid var(--ink);background:var(--yellow-soft)}
+body.sheet-open{overflow:hidden}
+.sec{margin:20px 0 10px}
+.field-label{font-weight:700;font-size:13px;margin-bottom:6px}
+.sheet .seg{padding:0 0 10px}
+.sheet .line .l-total{align-self:start}
+.quick-c{grid-template-columns:repeat(3,1fr)}
+.quick-c .exact{background:#fff;color:var(--ink);grid-column:span 2}
+.quick-c button.active{background:var(--yellow);box-shadow:0 3px 0 var(--ink)}
+.quick-c button:disabled{opacity:.35;cursor:not-allowed}
+.change-row{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.summary{margin-top:18px;padding-top:10px;border-top:2px solid var(--ink)}
+.summary .row{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
+.summary .total{font-size:20px;font-weight:800}
+textarea.input{padding:10px 12px;min-height:64px;resize:vertical}
+
+/* tracking */
+.track-main{max-width:640px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.track-id{padding:18px;margin:0;text-align:center}
+.order-id{margin:4px 0;font-size:34px;font-weight:800;letter-spacing:.02em}
+.track-card{padding:18px;margin:0}
+.track-details{margin:0}
+.status-msg{margin-bottom:20px;font-size:17px;font-weight:700;text-align:center}
+.steps{display:flex;align-items:flex-start;justify-content:space-between}
+.step{position:relative;flex:1;text-align:center}
+.step .dot{position:relative;z-index:1;width:56px;height:56px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#EDE8D6;border:3px solid var(--ink);color:#8C8670}
+.step .dot .material-symbols-outlined{font-size:28px}
+.step .label{font-size:13px;font-weight:700;color:var(--muted)}
+.step:not(:first-child)::before{content:"";position:absolute;top:26px;right:50%;width:100%;height:4px;background:#D8D2BC}
+.step.done::before,.step.current::before{background:var(--ink)}
+.step.done .dot{background:var(--ok);color:#fff}
+.step.current .dot{background:var(--yellow);color:var(--ink);animation:dot-pulse 1.4s ease-in-out infinite}
+.step.done .label,.step.current .label{color:var(--ink)}
+.steps.cancelled .step .dot{background:#F1EFE6;color:#8C8670;animation:none}
+.steps.cancelled .step::before{background:#D8D2BC}
+@keyframes dot-pulse{50%{box-shadow:0 0 0 9px rgba(254,194,0,.4)}}
+.final-note{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;padding:12px;border:2px solid var(--ink);border-radius:10px;font-weight:700}
+.final-note.ok{background:#DCFCE7}
+.final-note.bad{background:var(--red-soft)}
+.t-item{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.t-meta{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.t-meta>div{display:flex;align-items:flex-start;gap:8px}
+
+@media (max-width:560px){
+  .cust-logo{width:48px;height:48px}
+  .cust-brand small,.cust-actions .btn-label{display:none}
+  .cust .tabs{top:63px;padding:10px 12px 6px}
+  .cust-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;padding:8px 12px}
+  .cust-grid .product img,.cust-grid .product .fallback{height:92px}
+  .sheet-panel{border-left:0}
+  .order-id{font-size:28px}
+  .step .dot{width:48px;height:48px}
+  .step .dot .material-symbols-outlined{font-size:24px}
+  .step:not(:first-child)::before{top:22px}
+}
+@media (prefers-reduced-motion:reduce){.step.current .dot{animation:none}}

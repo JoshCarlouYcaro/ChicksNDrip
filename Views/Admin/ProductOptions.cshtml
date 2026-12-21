@@ -1,0 +1,56 @@
+@model ProductOptionsVM
+@{
+    ViewBag.Title = "Sizes for " + Model.Product.Label;
+}
+@section actions {
+    <a class="btn" asp-action="ProductForm" asp-route-id="@Model.Product.ProductID"><span class="material-symbols-outlined">arrow_back</span>Back to product</a>
+    <button type="button" class="btn btn-primary" data-opt-add data-owner="Product" data-owner-id="@Model.Product.ProductID" data-next="@(Model.Options.Count + 1)" data-title="Add a size"><span class="material-symbols-outlined">add</span>Add size</button>
+}
+
+@if (!Model.Product.OverrideOptions)
+{
+    <div class="alert info">
+        <span class="material-symbols-outlined">info</span>
+        <span>This product is not using its own sizes right now. Turn on "Use this product's own sizes and prices" in <a asp-action="ProductForm" asp-route-id="@Model.Product.ProductID">Edit product</a>, otherwise these sizes are ignored.</span>
+    </div>
+}
+
+<p class="page-intro">Sizes typed here belong to <strong>@Model.Product.Label</strong> only. Each size has its own price and the pieces it takes out of stock
+    (Box of 4 = 4). The cost price on the product is counted per piece.</p>
+
+<div class="card">
+    @if (Model.Options.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined">straighten</span>
+            <h3>No sizes yet</h3>
+            <p>Add the sizes this product is sold in, for example 1 pc, 2 pcs and Box of 4.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Size</th><th class="r">Price</th><th class="r">Pieces used</th><th class="r">Order</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var o in Model.Options)
+                    {
+                        <tr>
+                            <td><strong>@o.Label</strong></td>
+                            <td class="r">&#8369;@o.Price.ToString("N2")</td>
+                            <td class="r">@o.PoolUnits</td>
+                            <td class="r">@o.DisplayOrder</td>
+                            <td>@if (o.IsActive) {<span class="badge ok">Active</span>} else {<span class="badge muted">Hidden</span>}</td>
+                            <td class="r nowrap">
+                                <button type="button" class="btn btn-sm" data-opt-edit data-owner="Product" data-owner-id="@Model.Product.ProductID" data-id="@o.ProductVariantOptionID" data-label="@o.Label" data-price="@o.Price.ToString("0.00")" data-units="@o.PoolUnits" data-order="@o.DisplayOrder" data-active="@(o.IsActive ? "1" : "0")"><span class="material-symbols-outlined">edit</span>Edit</button>
+                                <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="ProductOption" data-id="@o.ProductVariantOptionID" data-name="@(Model.Product.Label + ": " + o.Label)" data-note="Past orders keep this size name."><span class="material-symbols-outlined">delete</span>Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<partial name="_OptionModal" />

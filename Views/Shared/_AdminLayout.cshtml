@@ -1,0 +1,71 @@
+@functions {
+    string Active(params string[] names)
+    {
+        var a = ViewContext.RouteData.Values["action"] as string;
+        return names.Contains(a) ? "active" : "";
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <title>@ViewBag.Title - Chicks N' Drip</title>
+</head>
+<body class="admin">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+            <div class="brand">
+                <img class="brand-logo" src="~/images/logo.png" alt="Chicks N' Drip" />
+                <small>Admin console</small>
+            </div>
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
+                <span class="material-symbols-outlined">menu</span>
+            </button>
+        </div>
+        <div class="sidebar-body">
+            <nav>
+                <div class="nav-label">Overview</div>
+                <a class="@Active("Dashboard")" asp-controller="Admin" asp-action="Dashboard"><span class="material-symbols-outlined">dashboard</span>Dashboard</a>
+                <a class="@Active("Reports")" asp-controller="Admin" asp-action="Reports"><span class="material-symbols-outlined">insights</span>Sales reports</a>
+                <a class="@Active("Records")" asp-controller="Admin" asp-action="Records"><span class="material-symbols-outlined">receipt_long</span>Sales records</a>
+
+                <div class="nav-label">Menu and stock</div>
+                <a class="@Active("Categories")" asp-controller="Admin" asp-action="Categories"><span class="material-symbols-outlined">category</span>Categories</a>
+                <a class="@Active("Products", "ProductForm")" asp-controller="Admin" asp-action="Products"><span class="material-symbols-outlined">restaurant_menu</span>Products</a>
+                <a class="@Active("Variants", "ProductOptions")" asp-controller="Admin" asp-action="Variants"><span class="material-symbols-outlined">straighten</span>Sizes and options</a>
+                <a class="@Active("Inventory")" asp-controller="Admin" asp-action="Inventory"><span class="material-symbols-outlined">warehouse</span>Inventory</a>
+                <a class="@Active("Expenses")" asp-controller="Admin" asp-action="Expenses"><span class="material-symbols-outlined">payments</span>Expenses</a>
+
+                <div class="nav-label">Orders</div>
+                <a href="/Pos?tab=online"><span class="material-symbols-outlined">delivery_dining</span>Online orders</a>
+                <a asp-controller="Pos" asp-action="Index"><span class="material-symbols-outlined">point_of_sale</span>Open POS</a>
+
+                <div class="nav-label">System</div>
+                <a class="@Active("Users")" asp-controller="Admin" asp-action="Users"><span class="material-symbols-outlined">group</span>Users</a>
+                <a class="@Active("AuditLogs")" asp-controller="Admin" asp-action="AuditLogs"><span class="material-symbols-outlined">history</span>Audit logs</a>
+                <a class="@Active("Settings")" asp-controller="Admin" asp-action="Settings"><span class="material-symbols-outlined">tune</span>Settings</a>
+                <a class="@Active("TestData")" asp-controller="Admin" asp-action="TestData"><span class="material-symbols-outlined">science</span>Test data</a>
+            </nav>
+            <div class="sidebar-foot">
+                <div class="who"><span class="material-symbols-outlined">person</span>@User.Identity.Name</div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="btn btn-sm btn-dark btn-block"><span class="material-symbols-outlined">logout</span>Sign out</button>
+                </form>
+            </div>
+        </div>
+    </aside>
+    <div class="main">
+        <header class="topbar">
+            <h1>@ViewBag.Title</h1>
+            <div class="topbar-actions">@await RenderSectionAsync("actions", required: false)</div>
+        </header>
+        <main class="content">
+            <partial name="_Alerts" />
+            @RenderBody()
+        </main>
+    </div>
+    <partial name="_RemoveModal" />
+    <script src="~/js/app.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("scripts", required: false)
+</body>
+</html>

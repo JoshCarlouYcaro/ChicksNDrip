@@ -1,0 +1,49 @@
+@* One dialog for adding or editing a size. Buttons use data-opt-add / data-opt-edit with data-owner (Group or Product) and data-owner-id. *@
+<div class="modal" id="optModal">
+    <div class="modal-box">
+        <div class="modal-head"><h3 id="optTitle">Add size</h3><button type="button" class="icon-btn" data-close aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+        <form asp-action="SaveOption" asp-controller="Admin" method="post">
+            <input type="hidden" name="owner" id="optOwner" />
+            <input type="hidden" name="ownerId" id="optOwnerId" />
+            <input type="hidden" name="id" id="optId" value="0" />
+            <div class="field"><label for="optLabel">Size name</label><input class="input" id="optLabel" name="label" maxlength="60" placeholder="1 pc, 2 pcs, Box of 4" required /></div>
+            <div class="field-row">
+                <div class="field"><label for="optPrice">Price (&#8369;)</label><input class="input" id="optPrice" name="price" type="number" min="0" step="0.01" inputmode="decimal" required /></div>
+                <div class="field"><label for="optUnits">Pieces used from stock</label><input class="input" id="optUnits" name="poolUnits" type="number" min="1" step="1" inputmode="numeric" value="1" required /></div>
+            </div>
+            <small class="muted">Pieces used: 1 pc = 1, 2 pcs = 2, Box of 4 = 4. This is what each sale takes out of the shared stock.</small>
+            <div class="field top-gap"><label for="optOrder">Display order</label><input class="input" id="optOrder" name="displayOrder" type="number" value="0" /></div>
+            <label class="switch"><input type="checkbox" id="optActive" name="isActive" value="true" checked /><input type="hidden" name="isActive" value="false" /><span class="slider"></span><span>Active (shown on the POS and customer page)</span></label>
+            <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Save size</button></div>
+        </form>
+    </div>
+</div>
+<script>
+(function () {
+    var m = document.getElementById('optModal');
+    function open(owner, ownerId, id, label, price, units, order, active, title) {
+        document.getElementById('optTitle').textContent = title;
+        document.getElementById('optOwner').value = owner;
+        document.getElementById('optOwnerId').value = ownerId;
+        document.getElementById('optId').value = id;
+        document.getElementById('optLabel').value = label;
+        document.getElementById('optPrice').value = price;
+        document.getElementById('optUnits').value = units;
+        document.getElementById('optOrder').value = order;
+        document.getElementById('optActive').checked = active;
+        m.classList.add('open');
+        document.getElementById('optLabel').focus();
+    }
+    document.addEventListener('click', function (e) {
+        var add = e.target.closest('[data-opt-add]'), edit = e.target.closest('[data-opt-edit]');
+        var b = add || edit;
+        if (b) {
+            var a = function (n) { return b.getAttribute(n); };
+            if (edit) open(a('data-owner'), a('data-owner-id'), a('data-id'), a('data-label'), a('data-price'), a('data-units'), a('data-order'), a('data-active') === '1', 'Edit size');
+            else open(a('data-owner'), a('data-owner-id'), 0, '', '', 1, a('data-next') || 0, true, a('data-title') || 'Add size');
+            return;
+        }
+        if (e.target === m || (m.contains(e.target) && e.target.closest('[data-close]'))) m.classList.remove('open');
+    });
+})();
+</script>

@@ -1,0 +1,153 @@
+@model ReportVM
+@{
+    ViewBag.Title = "Sales reports";
+    var p = Model.Period;
+    var ov = Model.Overall;
+    string Chip(string r) => Model.Range == r ? "chip active" : "chip";
+}
+@section actions {
+    <a class="btn" asp-action="Records" asp-route-range="@Model.Range" asp-route-fromDate="@(Model.Range == "custom" ? Model.From.ToString("yyyy-MM-dd") : null)" asp-route-toDate="@(Model.Range == "custom" ? Model.To.ToString("yyyy-MM-dd") : null)"><span class="material-symbols-outlined">receipt_long</span>View these records</a>
+}
+
+<section class="block">
+    <div class="overall">
+        <div class="card overall-main">
+            <div class="kpi-label">Overall total sales (all time, food)</div>
+            <div class="overall-value">&#8369;@ov.Sales.ToString("N2")</div>
+            <div class="overall-sub">@ov.Orders completed orders. Delivery fees &#8369;@ov.Delivery.ToString("N2") are separate. Total collected &#8369;@ov.Collected.ToString("N2").</div>
+        </div>
+        <div class="card stat"><span class="muted">Overall profit</span><strong class="@(ov.Net >= 0 ? "text-ok" : "text-bad")">&#8369;@ov.Net.ToString("N2")</strong></div>
+        <div class="card stat"><span class="muted">COGS + expenses</span><strong>&#8369;@ov.Costs.ToString("N2")</strong></div>
+        <div class="card stat"><span class="muted">Overall delivery fees</span><strong>&#8369;@ov.Delivery.ToString("N2")</strong></div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="card filter-bar range-bar">
+        <a class="@Chip("today")" asp-action="Reports" asp-route-range="today">Today</a>
+        <a class="@Chip("yesterday")" asp-action="Reports" asp-route-range="yesterday">Yesterday</a>
+        <a class="@Chip("week")" asp-action="Reports" asp-route-range="week">This week</a>
+        <a class="@Chip("lastweek")" asp-action="Reports" asp-route-range="lastweek">Last week</a>
+        <a class="@Chip("month")" asp-action="Reports" asp-route-range="month">This month</a>
+        <a class="@Chip("lastmonth")" asp-action="Reports" asp-route-range="lastmonth">Last month</a>
+        <a class="@Chip("year")" asp-action="Reports" asp-route-range="year">This year</a>
+        <a class="@Chip("all")" asp-action="Reports" asp-route-range="all">All time</a>
+        <form method="get" asp-action="Reports" class="inline-form">
+            <input type="hidden" name="range" value="custom" />
+            <input type="date" name="fromDate" class="input input-sm" value="@Model.From.ToString("yyyy-MM-dd")" aria-label="From date" />
+            <span class="muted">to</span>
+            <input type="date" name="toDate" class="input input-sm" value="@Model.To.ToString("yyyy-MM-dd")" aria-label="To date" />
+            <button type="submit" class="btn btn-sm btn-primary"><span class="material-symbols-outlined">filter_alt</span>Apply</button>
+        </form>
+    </div>
+
+    <div class="section-title"><h2>@Model.RangeLabel</h2><span class="muted">@Model.From.ToString("MMM d, yyyy") to @Model.To.ToString("MMM d, yyyy")</span></div>
+    <div class="stat-row">
+        <div class="card stat"><span class="muted">Total sales (food)</span><strong>&#8369;@p.Sales.ToString("N2")</strong></div>
+        <div class="card stat"><span class="muted">Profit</span><strong class="@(p.Net >= 0 ? "text-ok" : "text-bad")">&#8369;@p.Net.ToString("N2")</strong></div>
+        <div class="card stat"><span class="muted">Orders</span><strong>@p.Orders</strong></div>
+        <div class="card stat"><span class="muted">COGS + expenses</span><strong>&#8369;@p.Costs.ToString("N2")</strong></div>
+        <div class="card stat"><span class="muted">Delivery fees (separate)</span><strong>&#8369;@p.Delivery.ToString("N2")</strong></div>
+        <div class="card stat"><span class="muted">Total collected</span><strong>&#8369;@p.Collected.ToString("N2")</strong></div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="card">
+        <div class="card-head"><h3>Sales by @(Model.ByMonth ? "month" : "day")</h3><span class="muted">Completed orders only</span></div>
+        @if (Model.Days.Count == 0)
+        {
+            <div class="empty-inline"><span class="material-symbols-outlined">bar_chart</span>No sales or expenses in this period.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>@(Model.ByMonth ? "Month" : "Day")</th><th class="r">Orders</th><th class="r">Sales (food)</th><th class="r">Delivery fees</th><th class="r">COGS</th><th class="r">Expenses</th><th class="r">Profit</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.Days)
+                        {
+                            <tr>
+                                <td><strong>@d.Label</strong></td>
+                                <td class="r">@d.Orders</td>
+                                <td class="r">&#8369;@d.Sales.ToString("N2")</td>
+                                <td class="r">&#8369;@d.Delivery.ToString("N2")</td>
+                                <td class="r">&#8369;@d.Cogs.ToString("N2")</td>
+                                <td class="r">&#8369;@d.Expenses.ToString("N2")</td>
+                                <td class="r @(d.Net >= 0 ? "text-ok" : "text-bad")">&#8369;@d.Net.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td><strong>Total</strong></td>
+                            <td class="r"><strong>@p.Orders</strong></td>
+                            <td class="r"><strong>&#8369;@p.Sales.ToString("N2")</strong></td>
+                            <td class="r"><strong>&#8369;@p.Delivery.ToString("N2")</strong></td>
+                            <td class="r"><strong>&#8369;@p.Cogs.ToString("N2")</strong></td>
+                            <td class="r"><strong>&#8369;@p.Expenses.ToString("N2")</strong></td>
+                            <td class="r"><strong>&#8369;@p.Net.ToString("N2")</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="block">
+    <div class="grid-2">
+        <div class="card">
+            <div class="card-head"><h3>Collected by payment method</h3><span class="muted">Includes delivery fees</span></div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Payment method</th><th class="r">Orders</th><th class="r">Amount</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Cash</strong></td><td class="r">@p.CashCount</td><td class="r">&#8369;@p.Cash.ToString("N2")</td></tr>
+                        <tr><td><strong>GCash</strong></td><td class="r">@p.GCashCount</td><td class="r">&#8369;@p.GCash.ToString("N2")</td></tr>
+                        <tr><td><strong>Online banks</strong></td><td class="r">@p.BankCount</td><td class="r">&#8369;@p.Bank.ToString("N2")</td></tr>
+                        @foreach (var b in Model.Banks)
+                        {
+                            <tr class="subrow"><td>@b.Name</td><td class="r">@b.Count</td><td class="r">&#8369;@b.Amount.ToString("N2")</td></tr>
+                        }
+                    </tbody>
+                    <tfoot><tr><td><strong>Total collected</strong></td><td class="r"><strong>@p.Orders</strong></td><td class="r"><strong>&#8369;@p.Collected.ToString("N2")</strong></td></tr></tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head"><h3>Best-selling products and flavors</h3><span class="muted">Top 10</span></div>
+            @if (Model.BestSellers.Count == 0)
+            {
+                <div class="empty-inline"><span class="material-symbols-outlined">bar_chart</span>No completed sales in this period.</div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Product</th><th class="r">Sold</th><th class="r">Revenue</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in Model.BestSellers)
+                            {
+                                <tr><td>@b.Name</td><td class="r">@b.Quantity</td><td class="r">&#8369;@b.Revenue.ToString("N2")</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="section-title"><h2>Online orders in this period</h2><span class="muted">By step</span></div>
+    <div class="stat-row">
+        <div class="card stat"><span class="muted">Waiting for order</span><strong>@Model.Online.Waiting</strong></div>
+        <div class="card stat"><span class="muted">Preparing</span><strong>@Model.Online.Preparing</strong></div>
+        <div class="card stat"><span class="muted">On the way</span><strong>@Model.Online.OnTheWay</strong></div>
+        <div class="card stat"><span class="muted">Delivered</span><strong class="text-ok">@Model.Online.Delivered</strong></div>
+        <div class="card stat"><span class="muted">Cancelled</span><strong>@Model.Online.Cancelled</strong></div>
+        <div class="card stat"><span class="muted">Online sales (food)</span><strong>&#8369;@p.OnlineSales.ToString("N2")</strong></div>
+    </div>
+</section>

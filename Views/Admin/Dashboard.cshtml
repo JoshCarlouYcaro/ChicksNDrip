@@ -1,0 +1,148 @@
+@model DashboardVM
+@{
+    ViewBag.Title = "Dashboard";
+    var td = Model.Today;
+    var ov = Model.Overall;
+    int testCount = Model.TestCategories + Model.TestProducts + Model.TestOrders;
+}
+@section actions {
+    <a class="btn" asp-action="Reports"><span class="material-symbols-outlined">insights</span>Sales reports</a>
+    <a class="btn btn-primary" asp-action="Records"><span class="material-symbols-outlined">receipt_long</span>Sales records</a>
+}
+
+@if (testCount > 0)
+{
+    <div class="alert info">
+        <span class="material-symbols-outlined">science</span>
+        <span>
+            Test data is loaded (@Model.TestOrders test orders, @Model.TestProducts test products) and is included in these figures.
+            <a asp-action="TestData">Open Test data</a> to clear it.
+        </span>
+    </div>
+}
+@if (Model.OnlineToday.ActiveNow > 0)
+{
+    <div class="alert info">
+        <span class="material-symbols-outlined">delivery_dining</span>
+        <span>@Model.OnlineToday.ActiveNow online order(s) are in progress. <a href="/Pos?tab=online">Open the online orders queue</a>.</span>
+    </div>
+}
+
+<section class="block">
+    <div class="section-title"><h2>Overall total sales</h2><span class="muted">All time, every completed order</span></div>
+    <div class="overall">
+        <div class="card overall-main">
+            <div class="kpi-label">Overall total sales (food)</div>
+            <div class="overall-value">&#8369;@ov.Sales.ToString("N2")</div>
+            <div class="overall-sub">@ov.Orders completed orders. Delivery fees of &#8369;@ov.Delivery.ToString("N2") are reported separately. Total collected &#8369;@ov.Collected.ToString("N2").</div>
+        </div>
+        <div class="card stat"><span class="muted">Overall profit</span><strong class="@(ov.Net >= 0 ? "text-ok" : "text-bad")">&#8369;@ov.Net.ToString("N2")</strong></div>
+        <div class="card stat"><span class="muted">COGS + expenses</span><strong>&#8369;@ov.Costs.ToString("N2")</strong></div>
+        <div class="card stat"><span class="muted">Online sales (food)</span><strong>&#8369;@ov.OnlineSales.ToString("N2")</strong></div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="section-title"><h2>Today</h2><span class="muted">@AppClock.Today.ToString("dddd, MMMM d, yyyy")</span></div>
+    <div class="kpi-grid">
+        <div class="card kpi">
+            <div class="kpi-icon amber"><span class="material-symbols-outlined">receipt_long</span></div>
+            <div><div class="kpi-label">Orders today</div><div class="kpi-value">@td.Orders</div></div>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-icon green"><span class="material-symbols-outlined">payments</span></div>
+            <div><div class="kpi-label">Sales today (food only)</div><div class="kpi-value">&#8369;@td.Sales.ToString("N2")</div></div>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-icon red"><span class="material-symbols-outlined">trending_down</span></div>
+            <div>
+                <div class="kpi-label">Expenses and COGS</div>
+                <div class="kpi-value">&#8369;@td.Costs.ToString("N2")</div>
+                <div class="kpi-sub">COGS &#8369;@td.Cogs.ToString("N2") + expenses &#8369;@td.Expenses.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-icon @(td.Net >= 0 ? "green" : "red")"><span class="material-symbols-outlined">@(td.Net >= 0 ? "trending_up" : "trending_down")</span></div>
+            <div><div class="kpi-label">Net profit today</div><div class="kpi-value @(td.Net >= 0 ? "text-ok" : "text-bad")">&#8369;@td.Net.ToString("N2")</div></div>
+        </div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="section-title"><h2>Collected today by payment</h2><span class="muted">Total collected &#8369;@td.Collected.ToString("N2") (food sales + delivery fees)</span></div>
+    <div class="kpi-grid">
+        <div class="card kpi">
+            <div class="kpi-icon amber"><span class="material-symbols-outlined">payments</span></div>
+            <div><div class="kpi-label">Cash</div><div class="kpi-value">&#8369;@td.Cash.ToString("N2")</div><div class="kpi-sub">@td.CashCount orders</div></div>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-icon amber"><span class="material-symbols-outlined">smartphone</span></div>
+            <div><div class="kpi-label">GCash</div><div class="kpi-value">&#8369;@td.GCash.ToString("N2")</div><div class="kpi-sub">@td.GCashCount orders</div></div>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-icon amber"><span class="material-symbols-outlined">account_balance</span></div>
+            <div><div class="kpi-label">Online banks</div><div class="kpi-value">&#8369;@td.Bank.ToString("N2")</div><div class="kpi-sub">@td.BankCount orders</div></div>
+        </div>
+        <div class="card kpi">
+            <div class="kpi-icon red"><span class="material-symbols-outlined">local_shipping</span></div>
+            <div><div class="kpi-label">Delivery fees</div><div class="kpi-value">&#8369;@td.Delivery.ToString("N2")</div><div class="kpi-sub">Separate from sales and profit</div></div>
+        </div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="section-title"><h2>Online orders today</h2><span class="muted">From the guest ordering page</span></div>
+    <div class="stat-row">
+        <div class="card stat"><span class="muted">Waiting for order</span><strong class="@(Model.OnlineToday.Waiting > 0 ? "text-warn" : "")">@Model.OnlineToday.Waiting</strong></div>
+        <div class="card stat"><span class="muted">Preparing</span><strong>@Model.OnlineToday.Preparing</strong></div>
+        <div class="card stat"><span class="muted">On the way</span><strong>@Model.OnlineToday.OnTheWay</strong></div>
+        <div class="card stat"><span class="muted">Delivered</span><strong class="text-ok">@Model.OnlineToday.Delivered</strong></div>
+        <div class="card stat"><span class="muted">Cancelled</span><strong>@Model.OnlineToday.Cancelled</strong></div>
+        <div class="card stat"><span class="muted">Online sales today (food)</span><strong>&#8369;@td.OnlineSales.ToString("N2")</strong></div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="card pad">
+        <div class="section-title tight"><h2>See other days</h2><span class="muted">Opens the Sales reports page</span></div>
+        <div class="chip-row">
+            <a class="chip" asp-action="Reports" asp-route-range="yesterday">Yesterday</a>
+            <a class="chip" asp-action="Reports" asp-route-range="week">This week</a>
+            <a class="chip" asp-action="Reports" asp-route-range="lastweek">Last week</a>
+            <a class="chip" asp-action="Reports" asp-route-range="month">This month</a>
+            <a class="chip" asp-action="Reports" asp-route-range="lastmonth">Last month</a>
+            <a class="chip" asp-action="Reports" asp-route-range="year">This year</a>
+            <a class="chip" asp-action="Reports" asp-route-range="all">All time</a>
+        </div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="card">
+        <div class="card-head"><h3>Latest transactions</h3><a class="btn btn-sm" asp-action="Records"><span class="material-symbols-outlined">receipt_long</span>All sales records</a></div>
+        @if (Model.Recent.Count == 0)
+        {
+            <div class="empty-inline"><span class="material-symbols-outlined">receipt_long</span>No transactions yet.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Order #</th><th>Time</th><th>Payment</th><th class="r">Total</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in Model.Recent)
+                        {
+                            <tr class="@(o.Status == "Voided" || o.Status == "Cancelled" ? "voided" : "")">
+                                <td><strong>@o.OrderNumber</strong>@if (o.Source == Const.SourceOnline) {<span class="badge online">ONLINE</span>}@if (o.IsTest) {<span class="badge test">TEST</span>}</td>
+                                <td>@o.OrderDate.ToString("MMM d, h:mm tt")</td>
+                                <td>@(o.PaymentMethod + (o.PaymentMethod == Const.PayBank && !string.IsNullOrWhiteSpace(o.BankName) ? " - " + o.BankName : ""))</td>
+                                <td class="r">&#8369;@o.TotalAmount.ToString("N2")</td>
+                                <td><partial name="_OrderStatus" model="o" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

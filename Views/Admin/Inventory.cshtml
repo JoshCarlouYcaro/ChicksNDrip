@@ -1,0 +1,311 @@
+@model List<Product>
+@{
+    ViewBag.Title = "Inventory";
+    var logs = (List<InventoryLog>)ViewBag.Logs;
+    var pools = (List<PoolRow>)ViewBag.Pools;
+    var poolLogs = (List<PoolLogRow>)ViewBag.PoolLogs;
+    int low = Model.Count(p => p.StockStatus == "low");
+    int outCount = Model.Count(p => p.StockStatus == "out");
+}
+
+<div class="stat-row">
+    <div class="card stat"><span class="muted">Products tracked</span><strong>@Model.Count</strong></div>
+    <div class="card stat"><span class="muted">Low stock</span><strong class="@(low > 0 ? "text-warn" : "")">@low</strong></div>
+    <div class="card stat"><span class="muted">Out of stock</span><strong class="@(outCount > 0 ? "text-bad" : "")">@outCount</strong></div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h3>Shared stock</h3>
+        <button type="button" class="btn btn-sm btn-primary" id="addPool"><span class="material-symbols-outlined">add</span>Add shared stock</button>
+    </div>
+    @if (pools.Count == 0)
+    {
+        <div class="empty-inline">
+            <span class="material-symbols-outlined">inventory</span>
+            <span>Use shared stock when several products come from the same supply. Example: one chicken stock of 100 pcs used by Regular, Boneless and Poppers. Every sale lowers the same count. Add one, then choose it as the <strong>Stock source</strong> when you edit a product.</span>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Shared stock</th><th class="r">In stock</th><th class="r">Alert at</th><th>Used by</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var x in pools)
+                    {
+                        <tr>
+                            <td><strong>@x.Name</strong>@if (x.IsTest) {<span class="badge test">TEST</span>}</td>
+                            <td class="r"><strong>@x.Quantity</strong> @x.Unit</td>
+                            <td class="r">@x.LowStockThreshold</td>
+                            <td>
+                                @if (x.Products.Count == 0)
+                                {
+                                    <span class="muted">No products yet</span>
+                                }
+                                else
+                                {
+                                    <div class="pool-chips">
+                                        @foreach (var label in x.Products)
+                                        {
+                                            <span class="badge muted">@label</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                @if (x.Status == "out")
+                                {
+                                    <span class="badge danger"><span class="material-symbols-outlined">block</span>Out of stock</span>
+                                }
+                                else if (x.Status == "low")
+                                {
+                                    <span class="badge warn"><span class="material-symbols-outlined">warning</span>Low stock</span>
+                                }
+                                else
+                                {
+                                    <span class="badge ok"><span class="material-symbols-outlined">check_circle</span>In stock</span>
+                                }
+                            </td>
+                            <td class="r nowrap">
+                                <button type="button" class="btn btn-sm btn-primary" data-pool-stock data-id="@x.StockPoolID" data-name="@x.Name" data-unit="@x.Unit"><span class="material-symbols-outlined">add_box</span>Add stock</button>
+                                <button type="button" class="btn btn-sm" data-pool-edit data-id="@x.StockPoolID" data-name="@x.Name" data-unit="@x.Unit" data-qty="@x.Quantity" data-low="@x.LowStockThreshold" data-test="@(x.IsTest ? "1" : "0")"><span class="material-symbols-outlined">edit</span>Edit</button>
+                                <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="StockPool" data-id="@x.StockPoolID" data-name="@(x.Name + " - " + x.Quantity + " " + x.Unit)" data-note="A shared stock that products still use cannot be removed."><span class="material-symbols-outlined">delete</span>Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-head"><h3>Stock levels</h3></div>
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined">warehouse</span>
+            <h3>Nothing to track yet</h3>
+            <p>Products you add will appear here with their stock levels.</p>
+            <a class="btn btn-primary" asp-controller="Admin" asp-action="ProductForm"><span class="material-symbols-outlined">add</span>Add product</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Product</th><th>Category</th><th class="r">In stock</th><th class="r">Alert at</th><th class="r">Cost</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td><strong>@p.Label</strong>@if (p.IsTest) {<span class="badge test">TEST</span>}</td>
+                            <td>@p.Category.CategoryName</td>
+                            <td class="r"><strong>@p.AvailableStock</strong>@if (p.StockPool != null) {<div class="muted">Shared: @p.StockPool.Name</div>}</td>
+                            <td class="r">@p.LowStockThreshold</td>
+                            <td class="r">&#8369;@p.CostPrice.ToString("N2")</td>
+                            <td><partial name="_StockBadge" model="p" /></td>
+                            <td class="r">
+                                @if (p.StockPool == null)
+                                {
+                                    <button type="button" class="btn btn-sm btn-primary" data-restock data-id="@p.ProductID" data-name="@p.Label" data-cost="@p.CostPrice.ToString("0.00")"><span class="material-symbols-outlined">add_box</span>Stock-in</button>
+                                }
+                                else
+                                {
+                                    <span class="muted">Add stock to the shared stock</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-head"><h3>Recent stock movements</h3></div>
+    @if (logs.Count == 0)
+    {
+        <div class="empty-inline"><span class="material-symbols-outlined">history</span>No stock movements logged yet.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Product</th><th>Movement</th><th class="r">Quantity</th><th class="r">Unit cost</th></tr></thead>
+                <tbody>
+                    @foreach (var l in logs)
+                    {
+                        <tr>
+                            <td>@l.DateLogged.ToString("MMM d, h:mm tt")</td>
+                            <td>@l.Product.Label</td>
+                            <td>
+                                @if (l.ActionType == "StockIn")
+                                {
+                                    <span class="badge ok"><span class="material-symbols-outlined">add_box</span>Stock-in</span>
+                                }
+                                else if (l.ActionType == "VoidReturn")
+                                {
+                                    <span class="badge muted"><span class="material-symbols-outlined">undo</span>Void return</span>
+                                }
+                                else
+                                {
+                                    <span class="badge warn"><span class="material-symbols-outlined">shopping_cart</span>Sale</span>
+                                }
+                            </td>
+                            <td class="r">@(l.QuantityChanged > 0 ? "+" : "")@l.QuantityChanged</td>
+                            <td class="r">&#8369;@l.UnitCost.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-head"><h3>Recent shared stock movements</h3></div>
+    @if (poolLogs.Count == 0)
+    {
+        <div class="empty-inline"><span class="material-symbols-outlined">history</span>No shared stock movements yet.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Shared stock</th><th>Product</th><th>Movement</th><th class="r">Quantity</th></tr></thead>
+                <tbody>
+                    @foreach (var l in poolLogs)
+                    {
+                        <tr>
+                            <td>@l.DateLogged.ToString("MMM d, h:mm tt")</td>
+                            <td>@l.PoolName</td>
+                            <td>@(l.ProductLabel ?? "-")</td>
+                            <td>
+                                @if (l.ActionType == "StockIn")
+                                {
+                                    <span class="badge ok"><span class="material-symbols-outlined">add_box</span>Stock-in</span>
+                                }
+                                else if (l.ActionType == "VoidReturn")
+                                {
+                                    <span class="badge muted"><span class="material-symbols-outlined">undo</span>Returned</span>
+                                }
+                                else if (l.ActionType == "Adjust")
+                                {
+                                    <span class="badge muted"><span class="material-symbols-outlined">edit</span>Adjusted</span>
+                                }
+                                else
+                                {
+                                    <span class="badge warn"><span class="material-symbols-outlined">shopping_cart</span>Sale</span>
+                                }
+                            </td>
+                            <td class="r">@(l.QuantityChanged > 0 ? "+" : "")@l.QuantityChanged @l.Unit</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="modal" id="stockModal">
+    <div class="modal-box">
+        <div class="modal-head"><h3>Stock-in</h3><button type="button" class="icon-btn" data-close aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+        <form asp-action="Restock" asp-controller="Admin" method="post">
+            <input type="hidden" name="productId" id="stockId" />
+            <div class="readonly" id="stockName"></div>
+            <div class="field-row top-gap">
+                <div class="field"><label for="stockQty">Quantity to add</label><input class="input" type="number" min="1" step="1" id="stockQty" name="quantity" inputmode="numeric" required /></div>
+                <div class="field"><label for="stockCost">Unit cost (&#8369;)</label><input class="input" type="number" min="0" step="0.01" id="stockCost" name="unitCost" inputmode="decimal" required /></div>
+            </div>
+            <label class="check"><input type="checkbox" name="updateCost" value="true" /><input type="hidden" name="updateCost" value="false" />Also set this as the product's cost price</label>
+            <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Add to stock</button></div>
+        </form>
+    </div>
+</div>
+
+
+<div class="modal" id="poolModal">
+    <div class="modal-box">
+        <div class="modal-head"><h3 id="poolTitle">Add shared stock</h3><button type="button" class="icon-btn" data-close aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+        <form asp-action="SavePool" asp-controller="Admin" method="post">
+            <input type="hidden" name="id" id="poolId" value="0" />
+            <div class="field"><label for="poolName">Name</label><input class="input" id="poolName" name="name" maxlength="80" placeholder="Chicken" required /></div>
+            <div class="field-row">
+                <div class="field"><label for="poolQty">Pieces in stock now</label><input class="input" id="poolQty" name="quantity" type="number" min="0" step="1" inputmode="numeric" value="0" required /></div>
+                <div class="field"><label for="poolUnit">Unit</label><input class="input" id="poolUnit" name="unit" maxlength="20" value="pcs" /></div>
+            </div>
+            <div class="field"><label for="poolLow">Low-stock alert at</label><input class="input" id="poolLow" name="lowStockThreshold" type="number" min="0" step="1" inputmode="numeric" value="10" /></div>
+            <label class="switch"><input type="checkbox" id="poolTest" name="isTest" value="true" /><input type="hidden" name="isTest" value="false" /><span class="slider"></span><span>Test (removed by Clear test data)</span></label>
+            <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Save</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="poolStockModal">
+    <div class="modal-box">
+        <div class="modal-head"><h3>Add stock</h3><button type="button" class="icon-btn" data-close aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+        <form asp-action="RestockPool" asp-controller="Admin" method="post">
+            <input type="hidden" name="poolId" id="poolStockId" />
+            <div class="readonly" id="poolStockName"></div>
+            <div class="field top-gap"><label for="poolStockQty">Pieces to add</label><input class="input" id="poolStockQty" name="quantity" type="number" min="1" step="1" inputmode="numeric" required /></div>
+            <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Add to stock</button></div>
+        </form>
+    </div>
+</div>
+
+@section scripts {
+<script>
+(function () {
+    var m = document.getElementById('stockModal');
+    document.querySelectorAll('[data-restock]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.getElementById('stockId').value = b.dataset.id;
+            document.getElementById('stockName').textContent = b.dataset.name;
+            document.getElementById('stockCost').value = b.dataset.cost;
+            document.getElementById('stockQty').value = '';
+            m.classList.add('open');
+            document.getElementById('stockQty').focus();
+        });
+    });
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); });
+})();
+</script>
+<script>
+(function () {
+    var pm = document.getElementById('poolModal'), sm = document.getElementById('poolStockModal');
+    function openPool(id, name, unit, qty, low, test, title) {
+        document.getElementById('poolTitle').textContent = title;
+        document.getElementById('poolId').value = id;
+        document.getElementById('poolName').value = name;
+        document.getElementById('poolUnit').value = unit;
+        document.getElementById('poolQty').value = qty;
+        document.getElementById('poolLow').value = low;
+        document.getElementById('poolTest').checked = test;
+        pm.classList.add('open');
+        document.getElementById('poolName').focus();
+    }
+    document.getElementById('addPool').addEventListener('click', function () { openPool(0, '', 'pcs', 0, 10, false, 'Add shared stock'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pool-edit]'), function (b) {
+        b.addEventListener('click', function () {
+            openPool(b.getAttribute('data-id'), b.getAttribute('data-name'), b.getAttribute('data-unit'), b.getAttribute('data-qty'),
+                b.getAttribute('data-low'), b.getAttribute('data-test') === '1', 'Edit shared stock');
+        });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pool-stock]'), function (b) {
+        b.addEventListener('click', function () {
+            document.getElementById('poolStockId').value = b.getAttribute('data-id');
+            document.getElementById('poolStockName').textContent = b.getAttribute('data-name') + ' (' + b.getAttribute('data-unit') + ')';
+            document.getElementById('poolStockQty').value = '';
+            sm.classList.add('open');
+            document.getElementById('poolStockQty').focus();
+        });
+    });
+    [pm, sm].forEach(function (m) {
+        m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); });
+    });
+})();
+</script>
+}

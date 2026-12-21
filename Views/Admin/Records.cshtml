@@ -1,0 +1,138 @@
+@model RecordsVM
+@{
+    ViewBag.Title = "Sales records";
+    var ov = Model.Overall;
+
+    Dictionary<string, string> Route(string range, int pg)
+    {
+        var d = new Dictionary<string, string> { ["range"] = range };
+        if (range == "custom")
+        {
+            d["fromDate"] = Model.From.ToString("yyyy-MM-dd");
+            d["toDate"] = Model.To.ToString("yyyy-MM-dd");
+        }
+        if (!string.IsNullOrEmpty(Model.Source)) d["source"] = Model.Source;
+        if (!string.IsNullOrEmpty(Model.Status)) d["status"] = Model.Status;
+        if (!string.IsNullOrWhiteSpace(Model.Q)) d["q"] = Model.Q;
+        if (pg > 1) d["page"] = pg.ToString();
+        return d;
+    }
+    string Chip(string r) => Model.Range == r ? "chip active" : "chip";
+}
+@section actions {
+    <a class="btn" asp-action="Reports" asp-route-range="@Model.Range" asp-route-fromDate="@(Model.Range == "custom" ? Model.From.ToString("yyyy-MM-dd") : null)" asp-route-toDate="@(Model.Range == "custom" ? Model.To.ToString("yyyy-MM-dd") : null)"><span class="material-symbols-outlined">insights</span>Report for this period</a>
+}
+
+<section class="block">
+    <div class="overall">
+        <div class="card overall-main">
+            <div class="kpi-label">Overall total sales (all time, food)</div>
+            <div class="overall-value">&#8369;@ov.Sales.ToString("N2")</div>
+            <div class="overall-sub">@ov.Orders completed orders. Delivery fees &#8369;@ov.Delivery.ToString("N2") are separate. Total collected &#8369;@ov.Collected.ToString("N2").</div>
+        </div>
+        <div class="card stat"><span class="muted">Records shown</span><strong>@Model.TotalRecords</strong></div>
+        <div class="card stat"><span class="muted">Sales in these records</span><strong>&#8369;@Model.FilteredSales.ToString("N2")</strong><small class="muted">@Model.FilteredCompleted completed orders</small></div>
+        <div class="card stat"><span class="muted">Delivery fees in these records</span><strong>&#8369;@Model.FilteredDelivery.ToString("N2")</strong></div>
+    </div>
+</section>
+
+<section class="block">
+    <div class="card filter-bar range-bar">
+        <a class="@Chip("today")" asp-action="Records" asp-all-route-data="@Route("today", 1)">Today</a>
+        <a class="@Chip("yesterday")" asp-action="Records" asp-all-route-data="@Route("yesterday", 1)">Yesterday</a>
+        <a class="@Chip("week")" asp-action="Records" asp-all-route-data="@Route("week", 1)">This week</a>
+        <a class="@Chip("month")" asp-action="Records" asp-all-route-data="@Route("month", 1)">This month</a>
+        <a class="@Chip("lastmonth")" asp-action="Records" asp-all-route-data="@Route("lastmonth", 1)">Last month</a>
+        <a class="@Chip("year")" asp-action="Records" asp-all-route-data="@Route("year", 1)">This year</a>
+        <a class="@Chip("all")" asp-action="Records" asp-all-route-data="@Route("all", 1)">All time</a>
+    </div>
+
+    <form method="get" asp-action="Records" class="card filter-bar records-filter">
+        <input type="hidden" name="range" value="@Model.Range" />
+        @if (Model.Range == "custom")
+        {
+            <input type="hidden" name="fromDate" value="@Model.From.ToString("yyyy-MM-dd")" />
+            <input type="hidden" name="toDate" value="@Model.To.ToString("yyyy-MM-dd")" />
+        }
+        <div class="input-icon grow"><span class="material-symbols-outlined">search</span><input class="input" name="q" value="@Model.Q" placeholder="Order number, customer name or phone" /></div>
+        <select name="source" class="input input-auto" aria-label="Source">
+            <option value="">All sources</option>
+            <option value="POS" selected="@(Model.Source == "POS")">Manual POS</option>
+            <option value="Online" selected="@(Model.Source == "Online")">Online</option>
+        </select>
+        <select name="status" class="input input-auto" aria-label="Status">
+            <option value="">All statuses</option>
+            <option value="Completed" selected="@(Model.Status == "Completed")">Completed</option>
+            <option value="Pending" selected="@(Model.Status == "Pending")">In progress</option>
+            <option value="Cancelled" selected="@(Model.Status == "Cancelled")">Cancelled</option>
+            <option value="Voided" selected="@(Model.Status == "Voided")">Voided</option>
+        </select>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">filter_alt</span>Filter</button>
+    </form>
+
+    <div class="section-title"><h2>@Model.RangeLabel</h2><span class="muted">@Model.TotalRecords record(s)</span></div>
+
+    <div class="card">
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="empty-state">
+                <span class="material-symbols-outlined">receipt_long</span>
+                <h3>No records found</h3>
+                <p>Try another period or clear the filters.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Order #</th><th>Date and time</th><th>Type</th><th>Items</th><th>Payment</th><th class="r">Delivery fee</th><th class="r">Total</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var o in Model.Rows)
+                        {
+                            <tr class="@(o.Status == "Voided" || o.Status == "Cancelled" ? "voided" : "")">
+                                <td><strong>@o.OrderNumber</strong>@if (o.Source == Const.SourceOnline) {<span class="badge online">ONLINE</span>}@if (o.IsTest) {<span class="badge test">TEST</span>}</td>
+                                <td>@o.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
+                                <td>@o.OrderType@if (!string.IsNullOrEmpty(o.CustomerName)) {<div class="muted">@o.CustomerName</div>}</td>
+                                <td>@o.ItemsSold@if (!string.IsNullOrEmpty(o.ItemsText)) {<div class="muted items-text">@o.ItemsText</div>}</td>
+                                <td>@(o.PaymentMethod + (o.PaymentMethod == Const.PayBank && !string.IsNullOrWhiteSpace(o.BankName) ? " - " + o.BankName : ""))</td>
+                                <td class="r">@(o.DeliveryFee > 0 ? "\u20B1" + o.DeliveryFee.ToString("N2") : "-")</td>
+                                <td class="r">&#8369;@o.TotalAmount.ToString("N2")</td>
+                                <td><partial name="_OrderStatus" model="o" /></td>
+                                <td class="r nowrap">
+                                    @if (o.Status == "Completed")
+                                    {
+                                        <form asp-action="VoidOrder" asp-controller="Admin" method="post" class="inline" onsubmit="return confirm('Void this order and return its items to stock? The record is kept.');">
+                                            <input type="hidden" name="id" value="@o.OrderID" />
+                                            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                            <button type="submit" class="btn btn-sm"><span class="material-symbols-outlined">undo</span>Void</button>
+                                        </form>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="Order" data-id="@o.OrderID" data-name="@(o.OrderNumber + " - \u20B1" + o.TotalAmount.ToString("N2"))" data-note="The record is deleted for good. Stock taken by this order is returned to inventory, and its sales leave the totals."><span class="material-symbols-outlined">delete</span>Remove</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="pager">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-sm" asp-action="Records" asp-all-route-data="@Route(Model.Range, Model.Page - 1)"><span class="material-symbols-outlined">chevron_left</span>Newer</a>
+                }
+                else
+                {
+                    <span></span>
+                }
+                <span class="muted">Page @Model.Page of @Model.PageCount</span>
+                @if (Model.Page < Model.PageCount)
+                {
+                    <a class="btn btn-sm" asp-action="Records" asp-all-route-data="@Route(Model.Range, Model.Page + 1)">Older<span class="material-symbols-outlined">chevron_right</span></a>
+                }
+                else
+                {
+                    <span></span>
+                }
+            </div>
+        }
+    </div>
+</section>

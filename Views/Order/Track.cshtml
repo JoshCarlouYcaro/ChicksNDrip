@@ -1,0 +1,60 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <link rel="stylesheet" href="~/css/customer.css" asp-append-version="true" />
+    <title>Track your order - Chicks N' Drip</title>
+</head>
+<body class="cust">
+    <header class="cust-header">
+        <div class="cust-brand">
+            <img class="cust-logo" src="~/images/logo.png" alt="Chicks N' Drip" />
+            <div><strong>Chicks N' Drip</strong><small>Track your order</small></div>
+        </div>
+        <div class="cust-actions">
+            <a class="btn btn-sm btn-dark" asp-controller="Order" asp-action="Index"><span class="material-symbols-outlined">restaurant_menu</span><span class="btn-label">Menu</span></a>
+        </div>
+    </header>
+
+    <main class="track-main">
+        <section class="card track-id">
+            <div class="muted">Your order ID</div>
+            <div class="order-id" id="orderId">-</div>
+            <div class="muted" id="placedAt"></div>
+        </section>
+
+        <section class="card track-card">
+            <div class="status-msg" id="statusMsg">Loading your order...</div>
+            <div class="steps" id="steps">
+                <div class="step" data-step="Waiting"><div class="dot"><span class="material-symbols-outlined">hourglass_top</span></div><div class="label">Waiting for order</div></div>
+                <div class="step" data-step="Preparing"><div class="dot"><span class="material-symbols-outlined">restaurant</span></div><div class="label">Preparing</div></div>
+                <div class="step" data-step="OnTheWay"><div class="dot"><span class="material-symbols-outlined">delivery_dining</span></div><div class="label">On the way</div></div>
+            </div>
+            <div class="final-note" id="finalNote" hidden></div>
+        </section>
+
+        <section class="card track-details">
+            <div class="card-head"><h3>Order details</h3></div>
+            <div class="card-body">
+                <div id="tItems" class="t-items"></div>
+                <div class="summary">
+                    <div class="row"><span>Subtotal</span><b id="tSub"></b></div>
+                    <div class="row" id="tFeeRow"><span>Delivery fee</span><b id="tFee"></b></div>
+                    <div class="row total"><span>Total</span><b id="tTotal"></b></div>
+                </div>
+                <div class="t-meta" id="tMeta"></div>
+            </div>
+        </section>
+
+        <a class="btn btn-primary btn-lg btn-block" asp-controller="Order" asp-action="Index"><span class="material-symbols-outlined">add</span>Order again</a>
+    </main>
+
+    <script>
+        var TRACK = { statusUrl: '@Url.Action("Status", "Order", new { id = (string)ViewBag.Token })' };
+    </script>
+    <script src="~/js/track.js" asp-append-version="true"></script>
+</body>
+</html>

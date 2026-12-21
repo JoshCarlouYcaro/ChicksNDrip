@@ -1,0 +1,49 @@
+@using System.Security.Claims
+@model List<UserRow>
+@{
+    ViewBag.Title = "Users";
+    var me = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="grid-2 users-grid">
+    <div class="card">
+        <div class="card-head"><h3>Accounts</h3></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Username</th><th>Role</th><th class="r">Orders handled</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in Model)
+                    {
+                        <tr>
+                            <td><strong>@u.Username</strong>@if (me == u.UserID.ToString()) {<span class="badge ok">You</span>}</td>
+                            <td>@u.Role</td>
+                            <td class="r">@u.Orders</td>
+                            <td class="r">
+                                @if (me != u.UserID.ToString())
+                                {
+                                    <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="User" data-id="@u.UserID" data-name="@(u.Username + " (" + u.Role + ")")" data-note="Accounts that have handled orders, the last Admin, and your own account cannot be removed."><span class="material-symbols-outlined">delete</span>Remove</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <form asp-action="AddUser" asp-controller="Admin" method="post" class="card">
+        <div class="card-head"><h3>Add an account</h3></div>
+        <div class="card-body">
+            <div class="field"><label for="username">Username</label><input class="input" id="username" name="username" maxlength="50" autocomplete="off" autocapitalize="none" required /></div>
+            <div class="field"><label for="password">Password <span class="muted">(at least 8 characters)</span></label><input class="input" id="password" name="password" type="password" minlength="8" autocomplete="new-password" required /></div>
+            <div class="field">
+                <label for="role">Role</label>
+                <select class="input" id="role" name="role">
+                    <option value="Cashier">Cashier</option>
+                    <option value="Admin">Admin</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">person_add</span>Create account</button>
+        </div>
+    </form>
+</div>

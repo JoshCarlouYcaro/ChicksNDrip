@@ -1,0 +1,39 @@
+@* One shared confirmation dialog for every delete. Buttons open it with data-remove, data-kind, data-id, data-name, data-note. *@
+<div class="modal" id="removeModal" role="dialog" aria-modal="true" aria-labelledby="removeTitle">
+    <div class="modal-box remove-box">
+        <div class="modal-head">
+            <h3 id="removeTitle">Remove record</h3>
+            <button type="button" class="icon-btn" data-remove-close aria-label="Close"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <form asp-controller="Admin" asp-action="Remove" method="post" id="removeForm" autocomplete="off">
+            <input type="hidden" name="kind" id="removeKind" />
+            <input type="hidden" name="id" id="removeId" />
+            <input type="hidden" name="returnUrl" id="removeReturn" />
+
+            <div class="remove-warning">
+                <span class="material-symbols-outlined">warning</span>
+                <div>
+                    <div class="muted" id="removeKindLabel"></div>
+                    <strong id="removeName"></strong>
+                    <p id="removeNote"></p>
+                </div>
+            </div>
+
+            <p class="remove-help">This cannot be undone. A copy of the record is saved in the <a asp-controller="Admin" asp-action="AuditLogs">audit log</a>.</p>
+
+            <div class="field">
+                <label for="removeReason">Reason <span class="muted">(optional)</span></label>
+                <input class="input" id="removeReason" name="reason" maxlength="500" />
+            </div>
+            <div class="field">
+                <label for="removeConfirm">Type <strong>REMOVE</strong> to confirm</label>
+                <input class="input" id="removeConfirm" name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="REMOVE" />
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn" data-remove-close>Cancel</button>
+                <button type="submit" class="btn btn-red" id="removeSubmit" disabled><span class="material-symbols-outlined">delete</span>Confirm Delete</button>
+            </div>
+        </form>
+    </div>
+</div>

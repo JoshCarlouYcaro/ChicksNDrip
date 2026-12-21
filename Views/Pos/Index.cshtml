@@ -1,0 +1,172 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <title>POS - Chicks N' Drip</title>
+</head>
+<body class="pos">
+    @Html.AntiForgeryToken()
+    <header class="pos-header">
+        <div class="brand">
+            <img class="pos-logo" src="~/images/logo.png" alt="Chicks N' Drip" />
+            <div><strong>Chicks N' Drip</strong><small>Point of sale</small></div>
+        </div>
+
+        <div class="mode-tabs" id="modeTabs" role="tablist">
+            <button type="button" class="mode-tab active" data-mode="manual" role="tab"><span class="material-symbols-outlined">point_of_sale</span><span class="mode-label">Manual POS</span></button>
+            <button type="button" class="mode-tab" data-mode="online" role="tab"><span class="material-symbols-outlined">delivery_dining</span><span class="mode-label">Online orders</span><span class="count-pill" id="onlineBadge" hidden>0</span></button>
+        </div>
+
+        <div class="pos-user">
+            <button type="button" id="alertBtn" class="btn btn-sm btn-dark" aria-label="Order alerts"><span class="material-symbols-outlined" id="alertIcon">notifications_off</span><span class="btn-label" id="alertLabel">Alerts off</span></button>
+            <button type="button" id="manageBtn" class="btn btn-sm btn-dark" aria-label="Sold out mode"><span class="material-symbols-outlined">block</span><span class="btn-label">Sold out</span></button>
+            <span class="who"><span class="material-symbols-outlined">person</span>@User.Identity.Name</span>
+            @if (User.IsInRole("Admin"))
+            {
+                <a class="btn btn-sm btn-dark" asp-controller="Admin" asp-action="Dashboard" aria-label="Admin"><span class="material-symbols-outlined">dashboard</span><span class="btn-label">Admin</span></a>
+            }
+            <form asp-controller="Account" asp-action="Logout" method="post" class="inline">
+                <button type="submit" class="btn btn-sm btn-dark" aria-label="Sign out"><span class="material-symbols-outlined">logout</span><span class="btn-label">Sign out</span></button>
+            </form>
+        </div>
+    </header>
+
+    <div id="newOrderBanner" class="new-order-banner" hidden>
+        <span class="material-symbols-outlined">notifications_active</span>
+        <span id="newOrderText">New online order</span>
+        <button type="button" class="btn btn-sm btn-primary" id="newOrderOpen">Open</button>
+        <button type="button" class="icon-btn" id="newOrderClose" aria-label="Dismiss"><span class="material-symbols-outlined">close</span></button>
+    </div>
+
+    <div class="pos-main" id="viewManual">
+        <section class="menu-panel">
+            <div class="manage-note" id="manageNote" hidden><span class="material-symbols-outlined">block</span>Sold out mode: tap a product to mark it Not available or Available. Tap "Sold out" again to go back to taking orders.</div>
+            <div id="tabs" class="tabs"></div>
+            <div id="grid" class="grid"></div>
+        </section>
+
+        <aside class="cart-panel" id="cartPanel">
+            <div class="cart-head">
+                <h2>Current order</h2>
+                <div class="cart-head-actions">
+                    <button type="button" id="clearBtn" class="btn btn-sm"><span class="material-symbols-outlined">delete_sweep</span>Clear</button>
+                    <button type="button" id="cartClose" class="btn btn-sm btn-dark cart-close"><span class="material-symbols-outlined">keyboard_arrow_down</span>Menu</button>
+                </div>
+            </div>
+            <div class="seg" id="typeSeg">
+                <button type="button" data-type="Dine-In" class="active"><span class="material-symbols-outlined">restaurant</span>Dine-In</button>
+                <button type="button" data-type="Take-Out"><span class="material-symbols-outlined">takeout_dining</span>Take-Out</button>
+            </div>
+            <div id="cartLines" class="cart-lines"></div>
+            <div class="cart-foot">
+                <div class="row"><span>Subtotal</span><b id="tSub">&#8369;0.00</b></div>
+                <div class="row">
+                    <span>Discount</span>
+                    <select id="disc" class="input input-sm">
+                        <option value="None">None</option>
+                        <option value="PWD">PWD (20%)</option>
+                        <option value="Senior">Senior (20%)</option>
+                    </select>
+                    <b id="tDisc">&#8369;0.00</b>
+                </div>
+                <div class="row fee-row">
+                    <label for="fee">Delivery fee <span class="muted">(optional)</span></label>
+                    <input id="fee" class="input input-sm fee-input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+                </div>
+                <div class="row" id="rowFee" hidden><span>Delivery fee</span><b id="tFee">&#8369;0.00</b></div>
+                <div class="row total"><span>Total</span><b id="tTotal">&#8369;0.00</b></div>
+
+                <div class="pay-label">Payment method</div>
+                <div class="seg three" id="paySeg">
+                    <button type="button" data-pay="Cash" class="active"><span class="material-symbols-outlined">payments</span>Cash</button>
+                    <button type="button" data-pay="GCash"><span class="material-symbols-outlined">smartphone</span>GCash</button>
+                    <button type="button" data-pay="Online Bank"><span class="material-symbols-outlined">account_balance</span>Online bank</button>
+                </div>
+
+                <div id="bankWrap" class="bank-wrap" hidden>
+                    <label for="bank" class="cash-label">Bank name</label>
+                    <input id="bank" class="input" list="bankList" maxlength="60" placeholder="BDO, BPI, Metrobank..." autocomplete="off" />
+                    <datalist id="bankList">
+                        @foreach (var b in Const.BankSuggestions)
+                        {
+                            <option value="@b"></option>
+                        }
+                    </datalist>
+                </div>
+
+                <div id="cashWrap">
+                    <label class="cash-label" for="cash">Cash received</label>
+                    <input id="cash" class="input cash-input" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+                    <div class="quick">
+                        <button type="button" data-amt="50">&#8369;50</button>
+                        <button type="button" data-amt="100">&#8369;100</button>
+                        <button type="button" data-amt="200">&#8369;200</button>
+                        <button type="button" data-amt="500">&#8369;500</button>
+                        <button type="button" data-amt="1000">&#8369;1000</button>
+                        <button type="button" data-amt="exact" class="exact">Exact</button>
+                    </div>
+                    <div class="row change"><span>Change</span><b id="tChange">-</b></div>
+                </div>
+                <p id="noCashNote" class="pay-note" hidden></p>
+
+                <button type="button" id="payBtn" class="btn btn-primary btn-lg btn-block" disabled><span class="material-symbols-outlined">print</span>Complete Order &amp; Print Receipt</button>
+            </div>
+        </aside>
+    </div>
+
+    <section class="online-view" id="viewOnline" hidden>
+        <div class="alert info" id="alertBanner" hidden>
+            <span class="material-symbols-outlined">notifications_off</span>
+            <span>Alerts are off on this device. Turn them on to hear a sound and get a phone notification for every new order.</span>
+            <button type="button" class="btn btn-sm btn-primary" id="alertBannerBtn">Turn on alerts</button>
+        </div>
+        <div class="online-bar">
+            <div class="chips">
+                <button type="button" class="chip active" data-view="active">In progress</button>
+                <button type="button" class="chip" data-view="done">Finished today</button>
+            </div>
+            <div class="online-counts">
+                <span class="badge warn">Waiting <b id="cntWaiting">0</b></span>
+                <span class="badge ok">Preparing <b id="cntPreparing">0</b></span>
+                <span class="badge online">On the way <b id="cntOnTheWay">0</b></span>
+            </div>
+        </div>
+        <div id="onlineList" class="online-list"></div>
+    </section>
+
+    <button type="button" id="cartFab" class="cart-fab" aria-label="View current order">
+        <span class="material-symbols-outlined">shopping_cart</span>
+        <span class="fab-text">View order (<b id="fabCount">0</b>)</span>
+        <b id="fabTotal">&#8369;0.00</b>
+    </button>
+
+    <div id="receiptModal" class="modal">
+        <div class="modal-box receipt-box">
+            <div id="receiptBody"></div>
+            <div class="modal-actions">
+                <button type="button" id="printBtn" class="btn btn-primary"><span class="material-symbols-outlined">print</span>Print receipt</button>
+                <button type="button" id="closeReceipt" class="btn"><span class="material-symbols-outlined">add</span>New order</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+
+    <script>
+        var POS = {
+            menuUrl: '@Url.Action("Menu", "Pos")',
+            checkoutUrl: '@Url.Action("Checkout", "Pos")',
+            toggleUrl: '@Url.Action("ToggleAvailability", "Pos")',
+            onlineUrl: '@Url.Action("OnlineOrders", "Pos")',
+            statusUrl: '@Url.Action("SetOnlineStatus", "Pos")',
+            pushKeyUrl: '@Url.Action("PushKey", "Pos")',
+            subscribeUrl: '@Url.Action("Subscribe", "Pos")',
+            unsubscribeUrl: '@Url.Action("Unsubscribe", "Pos")'
+        };
+    </script>
+    <script src="~/js/pos.js" asp-append-version="true"></script>
+    <script src="~/js/online.js" asp-append-version="true"></script>
+</body>
+</html>

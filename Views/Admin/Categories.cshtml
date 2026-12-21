@@ -1,0 +1,89 @@
+@model List<Category>
+@{
+    ViewBag.Title = "Categories";
+}
+@section actions {
+    <button type="button" class="btn btn-primary" id="addCat"><span class="material-symbols-outlined">add</span>Add category</button>
+}
+
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined">category</span>
+            <h3>No categories yet</h3>
+            <p>Add your first category, such as Regular Chicken, Boneless, Poppers or Add-ons. Active categories become the filter tabs on the cashier screen.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Order</th><th>Category</th><th class="r">Products</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td>@c.DisplayOrder</td>
+                            <td><strong>@c.CategoryName</strong>@if (c.IsTest) {<span class="badge test">TEST</span>}</td>
+                            <td class="r">@c.Products.Count</td>
+                            <td>
+                                @if (c.IsActive)
+                                {
+                                    <span class="badge ok"><span class="material-symbols-outlined">visibility</span>Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge muted"><span class="material-symbols-outlined">visibility_off</span>Inactive</span>
+                                }
+                            </td>
+                            <td class="r nowrap">
+                                <button type="button" class="btn btn-sm" data-edit data-id="@c.CategoryID" data-name="@c.CategoryName" data-order="@c.DisplayOrder" data-active="@(c.IsActive ? "1" : "0")" data-test="@(c.IsTest ? "1" : "0")"><span class="material-symbols-outlined">edit</span>Edit</button>
+                                <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="Category" data-id="@c.CategoryID" data-name="@c.CategoryName" data-note="A category that still has products cannot be removed."><span class="material-symbols-outlined">delete</span>Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="modal" id="catModal">
+    <div class="modal-box">
+        <div class="modal-head"><h3 id="catTitle">Add category</h3><button type="button" class="icon-btn" data-close aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+        <form asp-action="SaveCategory" asp-controller="Admin" method="post">
+            <input type="hidden" name="CategoryID" id="catId" value="0" />
+            <div class="field"><label for="catName">Category name</label><input class="input" id="catName" name="CategoryName" maxlength="80" required /></div>
+            <div class="field"><label for="catOrder">Display order</label><input class="input" id="catOrder" name="DisplayOrder" type="number" value="0" /></div>
+            <label class="switch"><input type="checkbox" id="catActive" name="IsActive" value="true" checked /><input type="hidden" name="IsActive" value="false" /><span class="slider"></span><span>Active (show tab on the cashier screen)</span></label>
+            <label class="switch"><input type="checkbox" id="catTest" name="IsTest" value="true" /><input type="hidden" name="IsTest" value="false" /><span class="slider"></span><span>Test category (removed by Clear test data)</span></label>
+            <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Save category</button></div>
+        </form>
+    </div>
+</div>
+
+@section scripts {
+<script>
+(function () {
+    var m = document.getElementById('catModal');
+    function open(id, name, order, active, test, title) {
+        document.getElementById('catTitle').textContent = title;
+        document.getElementById('catId').value = id;
+        document.getElementById('catName').value = name;
+        document.getElementById('catOrder').value = order;
+        document.getElementById('catActive').checked = active;
+        document.getElementById('catTest').checked = test;
+        m.classList.add('open');
+        document.getElementById('catName').focus();
+    }
+    document.getElementById('addCat').addEventListener('click', function () { open(0, '', 0, true, false, 'Add category'); });
+    document.querySelectorAll('[data-edit]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            open(b.dataset.id, b.dataset.name, b.dataset.order, b.dataset.active === '1', b.dataset.test === '1', 'Edit category');
+        });
+    });
+    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); });
+})();
+</script>
+}

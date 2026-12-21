@@ -1,0 +1,103 @@
+@model AuditLogsVM
+@{
+    ViewBag.Title = "Audit logs";
+
+    Dictionary<string, string> Route(int pg)
+    {
+        var d = new Dictionary<string, string>();
+        if (!string.IsNullOrWhiteSpace(Model.Q)) d["q"] = Model.Q;
+        if (!string.IsNullOrEmpty(Model.Table)) d["table"] = Model.Table;
+        if (!string.IsNullOrEmpty(Model.User)) d["user"] = Model.User;
+        if (Model.From.HasValue) d["fromDate"] = Model.From.Value.ToString("yyyy-MM-dd");
+        if (Model.To.HasValue) d["toDate"] = Model.To.Value.ToString("yyyy-MM-dd");
+        if (pg > 1) d["page"] = pg.ToString();
+        return d;
+    }
+}
+
+<p class="page-intro">Every record that is removed is listed here with a copy of its details, who removed it and when.
+    The entry is saved in the same step as the deletion, so nothing can be removed without leaving a trace.</p>
+
+<form method="get" asp-action="AuditLogs" class="card filter-bar records-filter">
+    <div class="input-icon grow"><span class="material-symbols-outlined">search</span><input class="input" name="q" value="@Model.Q" placeholder="Search record ID, details, user or reason" /></div>
+    <select name="table" class="input input-auto" aria-label="Table">
+        <option value="">All tables</option>
+        @foreach (var t in Model.Tables)
+        {
+            <option value="@t" selected="@(Model.Table == t)">@t</option>
+        }
+    </select>
+    <select name="user" class="input input-auto" aria-label="User">
+        <option value="">All users</option>
+        @foreach (var u in Model.Users)
+        {
+            <option value="@u" selected="@(Model.User == u)">@u</option>
+        }
+    </select>
+    <input type="date" name="fromDate" class="input input-auto" value="@(Model.From.HasValue ? Model.From.Value.ToString("yyyy-MM-dd") : "")" aria-label="From date" />
+    <input type="date" name="toDate" class="input input-auto" value="@(Model.To.HasValue ? Model.To.Value.ToString("yyyy-MM-dd") : "")" aria-label="To date" />
+    <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">filter_alt</span>Filter</button>
+    <a class="btn" asp-action="AuditLogs">Clear</a>
+</form>
+
+<div class="section-title"><h2>Deletion log</h2><span class="muted">@Model.Total @(Model.Total == 1 ? "entry" : "entries")</span></div>
+
+<div class="card">
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined">history</span>
+            <h3>No deletions logged</h3>
+            <p>When a record is removed, it shows up here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table audit-table">
+                <thead><tr><th>Timestamp</th><th>User</th><th>Table</th><th>Record ID</th><th>Action</th><th>Deleted details</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Rows)
+                    {
+                        <tr>
+                            <td class="nowrap">@a.Timestamp.ToString("MMM d, yyyy h:mm:ss tt")</td>
+                            <td>@a.PerformedBy</td>
+                            <td>@a.TableName</td>
+                            <td>@a.RecordID</td>
+                            <td><span class="badge @(a.Action == "DELETE" ? "danger" : "warn")">@a.Action</span></td>
+                            <td>
+                                <details class="audit-details">
+                                    <summary>@a.Summary</summary>
+                                    @if (!string.IsNullOrEmpty(a.Reason))
+                                    {
+                                        <div class="audit-reason"><strong>Reason:</strong> @a.Reason</div>
+                                    }
+                                    <pre>@a.OldValues</pre>
+                                </details>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="pager">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-sm" asp-action="AuditLogs" asp-all-route-data="@Route(Model.Page - 1)"><span class="material-symbols-outlined">chevron_left</span>Newer</a>
+            }
+            else
+            {
+                <span></span>
+            }
+            <span class="muted">Page @Model.Page of @Model.PageCount</span>
+            @if (Model.Page < Model.PageCount)
+            {
+                <a class="btn btn-sm" asp-action="AuditLogs" asp-all-route-data="@Route(Model.Page + 1)">Older<span class="material-symbols-outlined">chevron_right</span></a>
+            }
+            else
+            {
+                <span></span>
+            }
+        </div>
+    }
+</div>

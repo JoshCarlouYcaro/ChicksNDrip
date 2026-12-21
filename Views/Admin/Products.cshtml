@@ -1,0 +1,93 @@
+@model List<Product>
+@{
+    ViewBag.Title = "Products";
+    var cats = (List<Category>)ViewBag.Categories;
+    int? selectedCat = (int?)ViewBag.CategoryId;
+}
+@section actions {
+    <a class="btn btn-primary" asp-action="ProductForm"><span class="material-symbols-outlined">add</span>Add product</a>
+}
+
+<div class="card filter-bar">
+    <form method="get" asp-action="Products" class="inline-form grow">
+        <div class="input-icon grow"><span class="material-symbols-outlined">search</span><input class="input" name="q" value="@ViewBag.Q" placeholder="Search by product or flavor" /></div>
+        <select name="categoryId" class="input input-auto">
+            <option value="">All categories</option>
+            @foreach (var c in cats)
+            {
+                <option value="@c.CategoryID" selected="@(selectedCat == c.CategoryID)">@c.CategoryName</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">filter_alt</span>Filter</button>
+    </form>
+</div>
+
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined">restaurant_menu</span>
+            <h3>No products found</h3>
+            <p>@(cats.Count == 0 ? "Create a category first, then add your products and flavors." : "Add a product to build the menu your cashiers will see.")</p>
+            @if (cats.Count == 0)
+            {
+                <a class="btn btn-primary" asp-action="Categories"><span class="material-symbols-outlined">add</span>Go to categories</a>
+            }
+            else
+            {
+                <a class="btn btn-primary" asp-action="ProductForm"><span class="material-symbols-outlined">add</span>Add product</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th></th><th>Product</th><th>Flavor</th><th>Category</th><th class="r">Price</th><th class="r">Cost</th><th class="r">Stock</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td>
+                                @if (!string.IsNullOrEmpty(p.ImagePath))
+                                {
+                                    <img class="thumb" src="@p.ImagePath" alt="" />
+                                }
+                                else
+                                {
+                                    <div class="thumb thumb-fallback">@p.Initials</div>
+                                }
+                            </td>
+                            <td><strong>@p.Name</strong>@if (p.IsTest) {<span class="badge test">TEST</span>}</td>
+                            <td>@(string.IsNullOrEmpty(p.Flavor) ? "-" : p.Flavor)</td>
+                            <td>@p.Category.CategoryName</td>
+                            <td class="r">&#8369;@p.SellingPrice.ToString("N2")</td>
+                            <td class="r">&#8369;@p.CostPrice.ToString("N2")</td>
+                            <td class="r">@p.AvailableStock@if (p.StockPool != null) {<div class="muted">Shared: @p.StockPool.Name</div>}</td>
+                            <td>
+                                <partial name="_StockBadge" model="p" />
+                                @if (!p.IsAvailable)
+                                {
+                                    <span class="badge danger"><span class="material-symbols-outlined">block</span>Not available</span>
+                                }
+                                @if (!p.IsActive)
+                                {
+                                    <span class="badge muted"><span class="material-symbols-outlined">visibility_off</span>Hidden on POS</span>
+                                }
+                            </td>
+                            <td class="r nowrap">
+                                <form asp-action="ToggleAvailability" asp-controller="Admin" method="post" class="inline">
+                                    <input type="hidden" name="id" value="@p.ProductID" />
+                                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                    <button type="submit" class="btn btn-sm"><span class="material-symbols-outlined">@(p.IsAvailable ? "block" : "check_circle")</span>@(p.IsAvailable ? "Sold out" : "Available")</button>
+                                </form>
+                                <a class="btn btn-sm" asp-action="ProductForm" asp-route-id="@p.ProductID"><span class="material-symbols-outlined">edit</span>Edit</a>
+                                <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="Product" data-id="@p.ProductID" data-name="@p.Label" data-note="A product that already has sales is hidden from the POS instead of deleted."><span class="material-symbols-outlined">delete</span>Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

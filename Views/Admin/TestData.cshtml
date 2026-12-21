@@ -1,0 +1,44 @@
+@model TestDataVM
+@{
+    ViewBag.Title = "Test data";
+    int testTotal = Model.Categories + Model.Products + Model.Orders + Model.Expenses;
+}
+
+<div class="card">
+    <div class="card-head"><h3>Try the system with test data</h3></div>
+    <div class="card-body">
+        <p>Use test data to practice taking orders before going live. Test items are marked <span class="badge test">TEST</span> everywhere, and orders that include a test product are tracked as test orders.</p>
+        <ul class="plain-list">
+            <li>Load the sample data below, or tick <strong>Test</strong> when you add your own category, product or expense.</li>
+            <li>When you are done, <strong>Clear test data</strong> deletes only the test items and test orders. Your real menu and sales stay.</li>
+        </ul>
+        <div class="stat-row compact">
+            <div class="card stat"><span class="muted">Test categories</span><strong>@Model.Categories</strong></div>
+            <div class="card stat"><span class="muted">Test products</span><strong>@Model.Products</strong></div>
+            <div class="card stat"><span class="muted">Test orders</span><strong>@Model.Orders</strong></div>
+            <div class="card stat"><span class="muted">Test expenses</span><strong>@Model.Expenses</strong></div>
+        </div>
+        <div class="btn-row">
+            <form asp-action="LoadSampleData" asp-controller="Admin" method="post">
+                <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">science</span>Load sample test data</button>
+            </form>
+            <form asp-action="ClearTestData" asp-controller="Admin" method="post" onsubmit="return confirm('Delete all test categories, products, orders and expenses? Real data is kept.');">
+                <button type="submit" class="btn btn-red" disabled="@(testTotal == 0)"><span class="material-symbols-outlined">delete_sweep</span>Clear test data</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card danger-zone">
+    <div class="card-head"><h3>Start completely blank</h3></div>
+    <div class="card-body">
+        <p>Deletes <strong>everything</strong> you created: all categories, products, orders, stock history and expenses (@Model.AllCategories categories, @Model.AllProducts products, @Model.AllOrders orders, @Model.AllExpenses expenses right now). Admin and Cashier logins are kept. This cannot be undone.</p>
+        <form asp-action="WipeAllData" asp-controller="Admin" method="post" class="wipe-form" onsubmit="return confirm('This permanently deletes ALL menu, order and expense data. Continue?');">
+            <div class="field grow">
+                <label for="confirm">Type RESET to confirm</label>
+                <input class="input" id="confirm" name="confirm" autocomplete="off" autocapitalize="characters" placeholder="RESET" />
+            </div>
+            <button type="submit" class="btn btn-red"><span class="material-symbols-outlined">warning</span>Wipe all data</button>
+        </form>
+    </div>
+</div>

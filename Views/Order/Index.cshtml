@@ -1,0 +1,102 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <partial name="_Head" />
+    <link rel="stylesheet" href="~/css/customer.css" asp-append-version="true" />
+    <title>Order online - Chicks N' Drip</title>
+</head>
+<body class="cust">
+    @Html.AntiForgeryToken()
+    <header class="cust-header">
+        <div class="cust-brand">
+            <img class="cust-logo" src="~/images/logo.png" alt="Chicks N' Drip" />
+            <div><strong>Chicks N' Drip</strong><small>Order online for delivery</small></div>
+        </div>
+        <div class="cust-actions">
+            <a id="trackLink" class="btn btn-sm btn-dark" href="#" hidden><span class="material-symbols-outlined">delivery_dining</span><span class="btn-label">My order</span></a>
+            <a class="btn btn-sm btn-dark" asp-controller="Account" asp-action="Login" aria-label="Staff sign in"><span class="material-symbols-outlined">badge</span><span class="btn-label">Staff</span></a>
+        </div>
+    </header>
+
+    <div id="closedBanner" class="alert info cust-alert" hidden>
+        <span class="material-symbols-outlined">schedule</span>
+        <span>Online ordering is closed right now. You can still look at the menu.</span>
+    </div>
+
+    <main class="cust-main">
+        <div id="tabs" class="tabs"></div>
+        <div id="grid" class="cust-grid"></div>
+    </main>
+
+    <button type="button" id="cartBar" class="cart-fab cust-cartbar" hidden>
+        <span class="material-symbols-outlined">shopping_cart</span>
+        <span class="fab-text">View order (<b id="barCount">0</b>)</span>
+        <b id="barTotal">&#8369;0.00</b>
+    </button>
+
+    <div class="sheet" id="sheet">
+        <div class="sheet-backdrop" data-close></div>
+        <div class="sheet-panel" role="dialog" aria-label="Your order">
+            <div class="sheet-head">
+                <h2>Your order</h2>
+                <button type="button" class="icon-btn" data-close aria-label="Close"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="sheet-body">
+                <div id="cLines" class="c-lines"></div>
+
+                <h3 class="sec">Delivery details</h3>
+                <div class="field"><label for="cName">Your name</label><input class="input" id="cName" maxlength="60" autocomplete="name" /></div>
+                <div class="field"><label for="cPhone">Mobile number</label><input class="input" id="cPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="09XX XXX XXXX" /></div>
+                <div class="field"><label for="cAddress">Delivery address (block and lot)</label><input class="input" id="cAddress" maxlength="250" autocomplete="street-address" placeholder="Blk 5 Lot 12, Street, Barangay" /></div>
+                <div class="field"><label for="cNotes">Notes for the rider <span class="muted">(optional)</span></label><textarea class="input" id="cNotes" rows="2" maxlength="300" placeholder="Landmark, gate color, etc."></textarea></div>
+
+                <h3 class="sec">Payment</h3>
+                <div class="seg" id="paySeg">
+                    <button type="button" data-pay="Cash" class="active"><span class="material-symbols-outlined">payments</span>Cash</button>
+                    <button type="button" data-pay="GCash"><span class="material-symbols-outlined">smartphone</span>GCash</button>
+                </div>
+
+                <div id="cashBox">
+                    <div class="field-label">How much will you pay the rider?</div>
+                    <div class="quick quick-c">
+                        <button type="button" data-amt="100">&#8369;100</button>
+                        <button type="button" data-amt="200">&#8369;200</button>
+                        <button type="button" data-amt="500">&#8369;500</button>
+                        <button type="button" data-amt="1000">&#8369;1,000</button>
+                        <button type="button" data-amt="exact" class="exact active">Exact amount</button>
+                    </div>
+                    <div class="field"><input class="input" id="cCash" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Other amount" /></div>
+                    <div class="row change-row"><span>Change the rider brings</span><b id="cChange">&#8369;0.00</b></div>
+                </div>
+
+                <div id="gcashBox" hidden>
+                    <div class="pay-note" id="gcashInfo"></div>
+                    <div class="field"><label for="cRef">GCash reference number <span class="muted">(optional)</span></label><input class="input" id="cRef" maxlength="60" inputmode="numeric" /></div>
+                </div>
+
+                <div class="summary">
+                    <div class="row"><span>Subtotal</span><b id="cSub">&#8369;0.00</b></div>
+                    <div class="row" id="cFeeRow"><span>Delivery fee</span><b id="cFee">&#8369;0.00</b></div>
+                    <div class="row total"><span>Total</span><b id="cTotal">&#8369;0.00</b></div>
+                </div>
+            </div>
+            <div class="sheet-foot">
+                <button type="button" id="placeBtn" class="btn btn-primary btn-lg btn-block" disabled><span class="material-symbols-outlined">check</span>Place order</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+
+    <script>
+        var CUST = {
+            menuUrl: '@Url.Action("Menu", "Order")',
+            placeUrl: '@Url.Action("Place", "Order")',
+            trackBase: '@Url.Action("Track", "Order")'
+        };
+    </script>
+    <script src="~/js/customer.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+@model ProductFormVM
+@{
+    bool isNew = Model.ProductID == 0;
+    ViewBag.Title = isNew ? "Add product" : "Edit product";
+    bool hasImage = !string.IsNullOrEmpty(Model.ExistingImagePath);
+}
+@section actions {
+    <a class="btn" asp-action="Products"><span class="material-symbols-outlined">arrow_back</span>Back to products</a>
+}
+
+@if (!Model.Categories.Any())
+{
+    <div class="card">
+        <div class="empty-state">
+            <span class="material-symbols-outlined">category</span>
+            <h3>Create a category first</h3>
+            <p>Every product belongs to a category. Add one, then come back here.</p>
+            <a class="btn btn-primary" asp-action="Categories"><span class="material-symbols-outlined">add</span>Go to categories</a>
+        </div>
+    </div>
+}
+else
+{
+    <form asp-action="ProductForm" asp-controller="Admin" method="post" enctype="multipart/form-data" class="card product-form">
+        <input type="hidden" asp-for="ProductID" />
+        <input type="hidden" asp-for="ExistingImagePath" />
+        <div asp-validation-summary="ModelOnly" class="alert danger"></div>
+
+        <div class="form-cols">
+            <div class="form-main">
+                <div class="field">
+                    <label asp-for="CategoryID"></label>
+                    <select asp-for="CategoryID" asp-items="Model.Categories" class="input"><option value="">Select a category</option></select>
+                    <span asp-validation-for="CategoryID" class="field-error"></span>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label asp-for="Name"></label>
+                        <input asp-for="Name" class="input" placeholder="Chicken Meal, Boneless Meal, Unli-Rice" />
+                        <span asp-validation-for="Name" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="Flavor">Flavor name <span class="muted">(optional)</span></label>
+                        <input asp-for="Flavor" class="input" placeholder="Honey Butter, Soy Garlic, Spicy Buffalo" />
+                        <span asp-validation-for="Flavor" class="field-error"></span>
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label asp-for="SellingPrice">Selling price (&#8369;)</label>
+                        <input asp-for="SellingPrice" asp-format="{0:0.00}" class="input" type="number" step="0.01" min="0" inputmode="decimal" />
+                        <span asp-validation-for="SellingPrice" class="field-error"></span>
+                    </div>
+                    <div class="field">
+                        <label asp-for="CostPrice">Cost price / COGS (&#8369;)</label>
+                        <input asp-for="CostPrice" asp-format="{0:0.00}" class="input" type="number" step="0.01" min="0" inputmode="decimal" />
+                        <span asp-validation-for="CostPrice" class="field-error"></span>
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field" id="ownStockField">
+                        @if (isNew)
+                        {
+                            <label asp-for="StockQuantity"></label>
+                            <input asp-for="StockQuantity" class="input" type="number" min="0" inputmode="numeric" />
+                            <span asp-validation-for="StockQuantity" class="field-error"></span>
+                        }
+                        else
+                        {
+                            <label>Current stock</label>
+                            <div class="readonly">@Model.StockQuantity units. Change it from <a asp-action="Inventory">Inventory</a> using Stock-in.</div>
+                        }
+                    </div>
+                    <div class="field">
+                        <label asp-for="LowStockThreshold"></label>
+                        <input asp-for="LowStockThreshold" class="input" type="number" min="0" inputmode="numeric" />
+                        <span asp-validation-for="LowStockThreshold" class="field-error"></span>
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label asp-for="StockPoolID">Stock source</label>
+                        <select asp-for="StockPoolID" asp-items="Model.Pools" class="input"><option value="">This product's own stock</option></select>
+                        <small class="muted">Pick a shared stock (for example Chicken) so products like Regular, Boneless and Poppers all use the same pieces. Create one in <a asp-action="Inventory">Inventory</a>.</small>
+                        <span asp-validation-for="StockPoolID" class="field-error"></span>
+                    </div>
+                    <div class="field" id="poolUnitsField">
+                        <label asp-for="PoolUnits"></label>
+                        <input asp-for="PoolUnits" class="input" type="number" min="1" inputmode="numeric" />
+                        <small class="muted">How many pieces come out of the shared stock for every 1 sold.</small>
+                        <span asp-validation-for="PoolUnits" class="field-error"></span>
+                    </div>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label asp-for="SubCategoryID">Sub-category <span class="muted">(optional)</span></label>
+                        <select asp-for="SubCategoryID" asp-items="Model.SubCategories" class="input"><option value="">None</option></select>
+                    </div>
+                    <div class="field">
+                        <label asp-for="OptionGroupID">Sizes</label>
+                        <select asp-for="OptionGroupID" asp-items="Model.OptionGroups" class="input"><option value="">No sizes (one price)</option></select>
+                        <small class="muted">Pick a size list such as 1 pc / 2 pcs / Box. Each size has its own price. Create lists in <a asp-action="Variants">Sizes and options</a>.</small>
+                    </div>
+                </div>
+                <label class="switch"><input asp-for="OverrideOptions" /><span class="slider"></span><span>Use this product's own sizes and prices instead of the list</span></label>
+                @if (!isNew && Model.OverrideOptions)
+                {
+                    <p><a class="btn btn-sm" asp-action="ProductOptions" asp-route-id="@Model.ProductID"><span class="material-symbols-outlined">straighten</span>Edit this product's sizes</a></p>
+                }
+                <label class="switch"><input asp-for="IsActive" /><span class="slider"></span><span>Active / show on POS</span></label>
+                <label class="switch"><input asp-for="IsAvailable" /><span class="slider"></span><span>Available (turn off to show "Not available" without deleting the item)</span></label>
+                <label class="switch"><input asp-for="IsTest" /><span class="slider"></span><span>Test item (removed, with its orders, by Clear test data)</span></label>
+            </div>
+
+            <div class="form-side">
+                <div class="field">
+                    <label for="ImageFile">Product Image (Optional)</label>
+                    <div class="img-preview" id="imgPreview">
+                        @if (hasImage)
+                        {
+                            <img src="@Model.ExistingImagePath" alt="Current product image" />
+                        }
+                        else
+                        {
+                            <div class="fallback-lg"><span class="material-symbols-outlined">image</span><small>No image</small></div>
+                        }
+                    </div>
+                    <input type="file" name="ImageFile" id="ImageFile" accept=".jpg,.jpeg,.png,.webp,image/*" class="input file-input" />
+                    <small class="muted">JPG, PNG or WEBP, up to 5 MB. Leave empty to show the product's initials on the POS.</small>
+                    <span asp-validation-for="ImageFile" class="field-error"></span>
+                    @if (hasImage)
+                    {
+                        <label class="check"><input type="checkbox" name="RemoveImage" id="RemoveImage" value="true" /><input type="hidden" name="RemoveImage" value="false" />Remove current image</label>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a class="btn" asp-action="Products">Cancel</a>
+            <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>@(isNew ? "Save product" : "Save changes")</button>
+        </div>
+    </form>
+}
+
+@section scripts {
+<script>
+(function () {
+    var pool = document.getElementById('StockPoolID');
+    if (!pool) return;
+    function toggle() {
+        var pooled = pool.value !== '';
+        document.getElementById('poolUnitsField').hidden = !pooled;
+        document.getElementById('ownStockField').hidden = pooled;
+    }
+    pool.addEventListener('change', toggle);
+    toggle();
+})();
+</script>
+<script>
+(function () {
+    var f = document.getElementById('ImageFile');
+    if (!f) return;
+    var box = document.getElementById('imgPreview');
+    var rm = document.getElementById('RemoveImage');
+    var orig = box.innerHTML;
+    var none = '<div class="fallback-lg"><span class="material-symbols-outlined">image</span><small>No image</small></div>';
+    f.addEventListener('change', function () {
+        var file = f.files[0];
+        if (!file) { box.innerHTML = orig; return; }
+        if (!/^image\//.test(file.type)) { alert('Choose an image file (.jpg, .jpeg, .png or .webp).'); f.value = ''; box.innerHTML = orig; return; }
+        var r = new FileReader();
+        r.onload = function (e) { box.innerHTML = '<img src="' + e.target.result + '" alt="Preview" />'; if (rm) rm.checked = false; };
+        r.readAsDataURL(file);
+    });
+    if (rm) rm.addEventListener('change', function () {
+        if (rm.checked) { f.value = ''; box.innerHTML = none; } else { box.innerHTML = orig; }
+    });
+})();
+</script>
+}

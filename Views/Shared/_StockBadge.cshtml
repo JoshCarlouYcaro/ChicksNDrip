@@ -1,0 +1,13 @@
+@model Product
+@if (Model.StockStatus == "out")
+{
+    <span class="badge danger"><span class="material-symbols-outlined">block</span>Out of stock</span>
+}
+else if (Model.StockStatus == "low")
+{
+    <span class="badge warn"><span class="material-symbols-outlined">warning</span>Low stock</span>
+}
+else
+{
+    <span class="badge ok"><span class="material-symbols-outlined">check_circle</span>In stock</span>
+}

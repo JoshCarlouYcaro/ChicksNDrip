@@ -1,0 +1,86 @@
+@model SettingsVM
+@{
+    ViewBag.Title = "Settings";
+}
+
+<div class="card">
+    <div class="card-head"><h3>Customer ordering page</h3></div>
+    <div class="card-body">
+        <p>Share this link (or make a QR code from it) so customers can order as guests. The menu is exactly what you set up in Products and Categories.</p>
+        <div class="copy-row">
+            <input class="input" id="customerUrl" value="@Model.CustomerUrl" readonly />
+            <button type="button" class="btn btn-primary" id="copyUrl"><span class="material-symbols-outlined">content_copy</span>Copy link</button>
+            <a class="btn" href="/Order" target="_blank" rel="noopener"><span class="material-symbols-outlined">open_in_new</span>Open</a>
+        </div>
+    </div>
+</div>
+
+<form asp-action="Settings" asp-controller="Admin" method="post" class="card">
+    <div class="card-head"><h3>Online ordering</h3></div>
+    <div class="card-body">
+        <label class="switch"><input asp-for="OnlineEnabled" /><span class="slider"></span><span>Accept online orders (turn off when the shop is closed)</span></label>
+        <div class="field-row top-gap">
+            <div class="field">
+                <label asp-for="DeliveryFee">Delivery fee added to every online order (&#8369;)</label>
+                <input asp-for="DeliveryFee" asp-format="{0:0.00}" class="input" type="number" min="0" step="0.01" inputmode="decimal" />
+                <small class="muted">Shown separately on the dashboard. Use 0 for free delivery.</small>
+            </div>
+            <div></div>
+        </div>
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="GCashNumber">GCash number (shown to customers who pay by GCash)</label>
+                <input asp-for="GCashNumber" class="input" type="tel" inputmode="tel" placeholder="09XX XXX XXXX" maxlength="30" />
+            </div>
+            <div class="field">
+                <label asp-for="GCashName">GCash account name</label>
+                <input asp-for="GCashName" class="input" maxlength="60" />
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Save settings</button>
+    </div>
+</form>
+
+<div class="card">
+    <div class="card-head"><h3>New order alerts</h3></div>
+    <div class="card-body">
+        <p>Open <strong>Pos</strong> on the phone or tablet at the counter, then tap the <span class="material-symbols-outlined inline-icon">notifications</span> bell to turn on alerts. That device gets a sound and a notification for every new online order, even when the app is in the background.</p>
+        <ul class="plain-list">
+            <li><strong>Android / computers:</strong> works in the browser. Allow notifications when asked.</li>
+            <li><strong>iPhone / iPad:</strong> needs iOS or iPadOS 16.4 or newer. Open the site in Safari, tap Share, choose <em>Add to Home Screen</em>, then open it from the Home Screen icon and tap the bell.</li>
+        </ul>
+        <p>Devices with alerts on: <strong>@Model.PushDevices</strong></p>
+        <form asp-action="TestPush" asp-controller="Admin" method="post">
+            <button type="submit" class="btn"><span class="material-symbols-outlined">notifications_active</span>Send a test alert</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head"><h3>Product image storage</h3></div>
+    <div class="card-body">
+        <p>Images are saved in: <strong>@Model.StorageMode</strong></p>
+        @if (Model.StorageMode.Contains("WRONG KEY"))
+        {
+            <div class="alert danger">
+                <span class="material-symbols-outlined">error</span>
+                <span>Uploads will fail. <code>SUPABASE_SERVICE_KEY</code> must be the <strong>secret</strong> key (starts with <code>sb_secret_</code>) or the legacy <code>service_role</code> key, from Supabase &gt; Project Settings &gt; API Keys. Replace it in your host's environment variables and restart.</span>
+            </div>
+        }
+        @if (Model.StorageMode == "Local disk")
+        {
+            <p class="muted">Local disk images are lost when a free host restarts. Connect Supabase Storage with the <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_KEY</code> environment variables to keep them permanently. See the README.</p>
+        }
+    </div>
+</div>
+
+@section scripts {
+<script>
+document.getElementById('copyUrl').addEventListener('click', function () {
+    var input = document.getElementById('customerUrl');
+    input.select();
+    if (navigator.clipboard) { navigator.clipboard.writeText(input.value); } else { document.execCommand('copy'); }
+    this.textContent = 'Copied';
+});
+</script>
+}

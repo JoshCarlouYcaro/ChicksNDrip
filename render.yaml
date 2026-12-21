@@ -1,0 +1,25 @@
+# Optional Render Blueprint: Render > New > Blueprint > pick this repository.
+# The database lives on Supabase, so you paste its connection string when Render asks.
+services:
+  - type: web
+    name: chicksndrip
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: CASHIER_PASSWORD
+        generateValue: true
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: APP_TIMEZONE
+        value: Asia/Manila

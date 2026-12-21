@@ -1,0 +1,67 @@
+@model List<Expense>
+@{
+    ViewBag.Title = "Expenses";
+    var fromDate = (DateTime)ViewBag.From;
+    var toDate = (DateTime)ViewBag.To;
+    decimal total = (decimal)ViewBag.Total;
+}
+
+<div class="card">
+    <div class="card-head"><h3>Log an expense</h3></div>
+    <form asp-action="AddExpense" asp-controller="Admin" method="post" class="expense-form">
+        <div class="field"><label for="expenseDate">Date</label><input class="input" type="date" id="expenseDate" name="expenseDate" value="@AppClock.Today.ToString("yyyy-MM-dd")" required /></div>
+        <div class="field">
+            <label for="category">Expense category</label>
+            <select class="input" id="category" name="category" required>
+                <option value="">Select a category</option>
+                @foreach (var c in Const.ExpenseCategories)
+                {
+                    <option value="@c">@c</option>
+                }
+            </select>
+        </div>
+        <div class="field grow"><label for="description">Description</label><input class="input" id="description" name="description" maxlength="250" placeholder="What was this for?" /></div>
+        <div class="field"><label for="amount">Amount (&#8369;)</label><input class="input" type="number" min="0.01" step="0.01" id="amount" name="amount" inputmode="decimal" required /></div>
+        <label class="check test-check"><input type="checkbox" name="isTest" value="true" /><input type="hidden" name="isTest" value="false" />Test entry</label>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">add</span>Add expense</button>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h3>Expense log</h3>
+        <form method="get" asp-action="Expenses" class="inline-form">
+            <input type="date" name="fromDate" class="input input-sm" value="@fromDate.ToString("yyyy-MM-dd")" />
+            <span class="muted">to</span>
+            <input type="date" name="toDate" class="input input-sm" value="@toDate.ToString("yyyy-MM-dd")" />
+            <button type="submit" class="btn btn-sm"><span class="material-symbols-outlined">filter_alt</span>Filter</button>
+        </form>
+    </div>
+    @if (Model.Count == 0)
+    {
+        <div class="empty-inline"><span class="material-symbols-outlined">payments</span>No expenses logged for this period.</div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="r">Amount</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model)
+                    {
+                        <tr>
+                            <td>@e.ExpenseDate.ToString("MMM d, yyyy")</td>
+                            <td>@e.Category@if (e.IsTest) {<span class="badge test">TEST</span>}</td>
+                            <td>@(string.IsNullOrEmpty(e.Description) ? "-" : e.Description)</td>
+                            <td class="r text-bad">&#8369;@e.Amount.ToString("N2")</td>
+                            <td class="r">
+                                <button type="button" class="icon-btn danger" data-remove data-kind="Expense" data-id="@e.ExpenseID" data-name="@(e.Category + " - \u20B1" + e.Amount.ToString("N2"))" data-note="This expense will no longer be deducted from profit." title="Remove expense" aria-label="Remove expense"><span class="material-symbols-outlined">delete</span></button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot><tr><td colspan="3"><strong>Total for period</strong></td><td class="r"><strong>&#8369;@total.ToString("N2")</strong></td><td></td></tr></tfoot>
+            </table>
+        </div>
+    }
+</div>

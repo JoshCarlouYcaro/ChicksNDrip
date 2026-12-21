@@ -1,0 +1,171 @@
+@model VariantsVM
+@{
+    ViewBag.Title = "Sizes and sub-categories";
+}
+@section actions {
+    <button type="button" class="btn btn-primary" id="addGroup"><span class="material-symbols-outlined">add</span>Add size list</button>
+    <button type="button" class="btn" id="addSub"><span class="material-symbols-outlined">add</span>Add sub-category</button>
+}
+
+<p class="page-intro">A <strong>size list</strong> holds the ways a product is sold, for example <em>1 pc, 2 pcs, Box of 4</em>. Each size has its own price and
+    the number of pieces it takes out of stock, so a Box of 4 takes 4 pieces from the shared chicken stock. Pick a size list on each product.
+    A <strong>sub-category</strong> is only a label under a category (for example Pieces or Box).</p>
+
+<section class="block">
+    <div class="card">
+        <div class="card-head"><h3>Size lists</h3></div>
+        @if (Model.Groups.Count == 0)
+        {
+            <div class="empty-state">
+                <span class="material-symbols-outlined">straighten</span>
+                <h3>No size lists yet</h3>
+                <p>Add a list such as "Chicken pieces", then add its sizes: 1 pc, 2 pcs, Box of 4.</p>
+            </div>
+        }
+        @foreach (var g in Model.Groups)
+        {
+            <div class="group-block">
+                <div class="group-head">
+                    <div><strong>@g.Name</strong>@if (!g.IsActive) {<span class="badge muted">Inactive</span>}</div>
+                    <div class="nowrap">
+                        <button type="button" class="btn btn-sm btn-primary" data-opt-add data-owner="Group" data-owner-id="@g.OptionGroupID" data-next="@(g.Items.Count + 1)" data-title="@("Add a size to " + g.Name)"><span class="material-symbols-outlined">add</span>Add size</button>
+                        <button type="button" class="btn btn-sm" data-group-edit data-id="@g.OptionGroupID" data-name="@g.Name" data-active="@(g.IsActive ? "1" : "0")"><span class="material-symbols-outlined">edit</span>Rename</button>
+                        <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="OptionGroup" data-id="@g.OptionGroupID" data-name="@g.Name" data-note="A size list that products still use cannot be removed."><span class="material-symbols-outlined">delete</span>Remove</button>
+                    </div>
+                </div>
+                @if (g.Items.Count == 0)
+                {
+                    <div class="empty-inline"><span class="material-symbols-outlined">straighten</span>No sizes yet. Use "Add size".</div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr><th>Size</th><th class="r">Price</th><th class="r">Pieces used</th><th class="r">Order</th><th>Status</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var i in g.Items.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Label))
+                                {
+                                    <tr>
+                                        <td><strong>@i.Label</strong></td>
+                                        <td class="r">&#8369;@i.Price.ToString("N2")</td>
+                                        <td class="r">@i.PoolUnits</td>
+                                        <td class="r">@i.DisplayOrder</td>
+                                        <td>@if (i.IsActive) {<span class="badge ok">Active</span>} else {<span class="badge muted">Hidden</span>}</td>
+                                        <td class="r nowrap">
+                                            <button type="button" class="btn btn-sm" data-opt-edit data-owner="Group" data-owner-id="@g.OptionGroupID" data-id="@i.OptionGroupItemID" data-label="@i.Label" data-price="@i.Price.ToString("0.00")" data-units="@i.PoolUnits" data-order="@i.DisplayOrder" data-active="@(i.IsActive ? "1" : "0")"><span class="material-symbols-outlined">edit</span>Edit</button>
+                                            <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="OptionGroupItem" data-id="@i.OptionGroupItemID" data-name="@(g.Name + ": " + i.Label)" data-note="Past orders keep this size name."><span class="material-symbols-outlined">delete</span>Remove</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<section class="block">
+    <div class="card">
+        <div class="card-head"><h3>Sub-categories</h3></div>
+        @if (Model.SubCategories.Count == 0)
+        {
+            <div class="empty-inline"><span class="material-symbols-outlined">label</span>No sub-categories yet. They are optional labels under a category.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Category</th><th>Sub-category</th><th class="r">Order</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var s in Model.SubCategories)
+                        {
+                            <tr>
+                                <td>@s.Category.CategoryName</td>
+                                <td><strong>@s.Name</strong></td>
+                                <td class="r">@s.DisplayOrder</td>
+                                <td>@if (s.IsActive) {<span class="badge ok">Active</span>} else {<span class="badge muted">Hidden</span>}</td>
+                                <td class="r nowrap">
+                                    <button type="button" class="btn btn-sm" data-sub-edit data-id="@s.SubCategoryID" data-category="@s.CategoryID" data-name="@s.Name" data-order="@s.DisplayOrder" data-active="@(s.IsActive ? "1" : "0")"><span class="material-symbols-outlined">edit</span>Edit</button>
+                                    <button type="button" class="btn btn-sm btn-ghost-danger" data-remove data-kind="SubCategory" data-id="@s.SubCategoryID" data-name="@(s.Category.CategoryName + " / " + s.Name)" data-note="Products that use it just lose the label."><span class="material-symbols-outlined">delete</span>Remove</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="modal" id="groupModal">
+    <div class="modal-box">
+        <div class="modal-head"><h3 id="groupTitle">Add size list</h3><button type="button" class="icon-btn" data-close aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+        <form asp-action="SaveOptionGroup" asp-controller="Admin" method="post">
+            <input type="hidden" name="id" id="groupId" value="0" />
+            <div class="field"><label for="groupName">Name</label><input class="input" id="groupName" name="name" maxlength="80" placeholder="Chicken pieces" required /></div>
+            <label class="switch"><input type="checkbox" id="groupActive" name="isActive" value="true" checked /><input type="hidden" name="isActive" value="false" /><span class="slider"></span><span>Active</span></label>
+            <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Save</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal" id="subModal">
+    <div class="modal-box">
+        <div class="modal-head"><h3 id="subTitle">Add sub-category</h3><button type="button" class="icon-btn" data-close aria-label="Close"><span class="material-symbols-outlined">close</span></button></div>
+        <form asp-action="SaveSubCategory" asp-controller="Admin" method="post">
+            <input type="hidden" name="id" id="subId" value="0" />
+            <div class="field">
+                <label for="subCategory">Category</label>
+                <select class="input" id="subCategory" name="categoryId" required>
+                    <option value="">Select a category</option>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <option value="@c.CategoryID">@c.CategoryName</option>
+                    }
+                </select>
+            </div>
+            <div class="field"><label for="subName">Name</label><input class="input" id="subName" name="name" maxlength="80" placeholder="Pieces, Box" required /></div>
+            <div class="field"><label for="subOrder">Display order</label><input class="input" id="subOrder" name="displayOrder" type="number" value="0" /></div>
+            <label class="switch"><input type="checkbox" id="subActive" name="isActive" value="true" checked /><input type="hidden" name="isActive" value="false" /><span class="slider"></span><span>Active</span></label>
+            <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">save</span>Save</button></div>
+        </form>
+    </div>
+</div>
+
+<partial name="_OptionModal" />
+
+@section scripts {
+<script>
+(function () {
+    var gm = document.getElementById('groupModal'), sm = document.getElementById('subModal');
+    function openGroup(id, name, active, title) {
+        document.getElementById('groupTitle').textContent = title;
+        document.getElementById('groupId').value = id;
+        document.getElementById('groupName').value = name;
+        document.getElementById('groupActive').checked = active;
+        gm.classList.add('open'); document.getElementById('groupName').focus();
+    }
+    function openSub(id, cat, name, order, active, title) {
+        document.getElementById('subTitle').textContent = title;
+        document.getElementById('subId').value = id;
+        document.getElementById('subCategory').value = cat;
+        document.getElementById('subName').value = name;
+        document.getElementById('subOrder').value = order;
+        document.getElementById('subActive').checked = active;
+        sm.classList.add('open'); document.getElementById('subName').focus();
+    }
+    document.getElementById('addGroup').addEventListener('click', function () { openGroup(0, '', true, 'Add size list'); });
+    document.getElementById('addSub').addEventListener('click', function () { openSub(0, '', '', 0, true, 'Add sub-category'); });
+    document.addEventListener('click', function (e) {
+        var g = e.target.closest('[data-group-edit]'), s = e.target.closest('[data-sub-edit]');
+        if (g) openGroup(g.getAttribute('data-id'), g.getAttribute('data-name'), g.getAttribute('data-active') === '1', 'Rename size list');
+        if (s) openSub(s.getAttribute('data-id'), s.getAttribute('data-category'), s.getAttribute('data-name'), s.getAttribute('data-order'), s.getAttribute('data-active') === '1', 'Edit sub-category');
+    });
+    [gm, sm].forEach(function (m) {
+        m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('open'); });
+    });
+})();
+</script>
+}
